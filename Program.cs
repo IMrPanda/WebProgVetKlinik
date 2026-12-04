@@ -1,4 +1,11 @@
+using Microsoft.EntityFrameworkCore;
+using WebProgVetKlinik.Data;
+
 var builder = WebApplication.CreateBuilder(args);
+
+// Veritabanı (SQLite)
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
