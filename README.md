@@ -24,7 +24,7 @@ Projede kullanıcı dilediği zaman randevu alabilir, mevcut randevularını gö
 ## Geliştirme Durumu
 - [x] **Kurulum ve Temel**: `WebProgVetKlinik` , klasör mimarisi, `README.md` ve ilk Public GitHub push
 - [x] **Veritabanı Modelleri**: Entity sınıfları (`Clinic`, `Service`, `Veterinarian`, `VetAvailability`, `Pet`, `VaccineRecord`, `Appointment`), `DbContext` ve ilk Migration.
-- [ ] **Identity ve Roller**: `Admin`, `Veteriner`, `Uye` rolleri, özel `ApplicationUser`, `sau` şifreli Admin Seed Data, Login/Register sayfaları.
+- [x] **Identity ve Roller**: `Admin`, `Veteriner`, `Uye` rolleri, özel `ApplicationUser`, `sau` şifreli Admin Seed Data, Login/Register sayfaları.
 - [ ] **Klinik ve Hizmet CRUD**: Klinik çalışma saatleri, hizmetler (süre, ücret) için Admin CRUD işlemleri ve Client/Server Validation.
 - [ ] **Veteriner ve Müsaitlik Yönetimi**: Veteriner hekim CRUD, uzmanlık alanları, verebildiği hizmetler (çoka-çok ilişki) ve müsaitlik saatleri.
 - [ ] **Hayvan ve Aşı Takibi**: Üyelerin kendi evcil hayvanlarını eklemesi, aşı kayıtları CRUD ve IDOR (başkasının verisini görememe) koruması.

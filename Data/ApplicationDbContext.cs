@@ -1,9 +1,10 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using WebProgVetKlinik.Models;
 
 namespace WebProgVetKlinik.Data;
 
-public class ApplicationDbContext : DbContext
+public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
         : base(options)
@@ -54,6 +55,20 @@ public class ApplicationDbContext : DbContext
             .WithMany(p => p.VaccineRecords)
             .HasForeignKey(vr => vr.PetId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Hayvan -> Sahip (ApplicationUser) ilişkisi
+        modelBuilder.Entity<Pet>()
+            .HasOne(p => p.Owner)
+            .WithMany(u => u.Pets)
+            .HasForeignKey(p => p.OwnerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Veteriner -> Kullanıcı (ApplicationUser) bire-bir opsiyonel ilişkisi
+        modelBuilder.Entity<Veterinarian>()
+            .HasOne(v => v.User)
+            .WithOne(u => u.VeterinarianProfile)
+            .HasForeignKey<Veterinarian>(v => v.UserId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         // Randevu ilişkileri (randevu geçmişini korumak için Restrict)
         modelBuilder.Entity<Appointment>()

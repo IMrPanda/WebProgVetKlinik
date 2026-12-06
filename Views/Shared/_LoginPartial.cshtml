@@ -1,0 +1,43 @@
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+
+<ul class="navbar-nav align-items-center">
+@if (SignInManager.IsSignedIn(User))
+{
+    var currentUser = await UserManager.GetUserAsync(User);
+    var displayName = currentUser?.FullName ?? User.Identity?.Name;
+    var roleName = User.IsInRole(AppRoles.Admin)
+        ? AppRoles.Admin
+        : User.IsInRole(AppRoles.Veteriner)
+            ? AppRoles.Veteriner
+            : AppRoles.Uye;
+    var badgeClass = roleName switch
+    {
+        AppRoles.Admin => "bg-danger",
+        AppRoles.Veteriner => "bg-info text-dark",
+        _ => "bg-primary"
+    };
+
+    <li class="nav-item me-2">
+        <span class="nav-link text-dark">
+            @displayName
+            <span class="badge @badgeClass ms-1">@roleName</span>
+        </span>
+    </li>
+    <li class="nav-item">
+        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Çıkış Yap</button>
+        </form>
+    </li>
+}
+else
+{
+    <li class="nav-item me-2">
+        <a class="btn btn-outline-primary btn-sm" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+    </li>
+    <li class="nav-item">
+        <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Register">Kayıt Ol</a>
+    </li>
+}
+</ul>

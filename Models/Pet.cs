@@ -27,10 +27,11 @@ public class Pet
     [Display(Name = "Kilo (kg)")]
     public double? WeightKg { get; set; }
 
-    // 3. ve 6. Gün: Evcil hayvanın sahibi (ApplicationUser.Id) - IDOR koruması için
+    // Evcil hayvanın sahibi (ApplicationUser.Id) - IDOR koruması için
     [Required]
     [StringLength(450)]
     public string OwnerId { get; set; } = string.Empty;
+    public ApplicationUser? Owner { get; set; }
 
     // İlişkiler
     public ICollection<VaccineRecord> VaccineRecords { get; set; } = new List<VaccineRecord>();

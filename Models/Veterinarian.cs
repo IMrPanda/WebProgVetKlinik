@@ -34,9 +34,10 @@ public class Veterinarian
     public int ClinicId { get; set; }
     public Clinic? Clinic { get; set; }
 
-    // 3. Gün: ASP.NET Core Identity kullanıcısıyla (Veteriner rolü) eşleştirme için
+    // ASP.NET Core Identity kullanıcısıyla (Veteriner rolü) eşleştirme için
     [StringLength(450)]
     public string? UserId { get; set; }
+    public ApplicationUser? User { get; set; }
 
     // İlişkiler
     public ICollection<Service> Services { get; set; } = new List<Service>();
