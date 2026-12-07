@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using WebProgVetKlinik.Data;
 using WebProgVetKlinik.Models;
+using WebProgVetKlinik.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,6 +32,10 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LogoutPath = "/Account/Logout";
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
+
+// İş katmanı servisleri
+builder.Services.AddScoped<IClinicService, ClinicService>();
+builder.Services.AddScoped<IServiceCatalogService, ServiceCatalogService>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();

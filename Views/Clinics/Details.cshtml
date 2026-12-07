@@ -1,0 +1,55 @@
+@model Clinic
+@{
+    ViewData["Title"] = "Klinik Detayı";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-info text-dark d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">@Model.Name</h4>
+                <span class="badge bg-dark">
+                    @Model.OpeningTime.ToString("HH:mm") - @Model.ClosingTime.ToString("HH:mm")
+                </span>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-4">
+                    <dt class="col-sm-3">Adres</dt>
+                    <dd class="col-sm-9">@Model.Address</dd>
+
+                    <dt class="col-sm-3">Telefon</dt>
+                    <dd class="col-sm-9">@Model.Phone</dd>
+
+                    <dt class="col-sm-3">Açılış Saati</dt>
+                    <dd class="col-sm-9">@Model.OpeningTime.ToString("HH:mm")</dd>
+
+                    <dt class="col-sm-3">Kapanış Saati</dt>
+                    <dd class="col-sm-9">@Model.ClosingTime.ToString("HH:mm")</dd>
+                </dl>
+
+                <h5>Klinik Hizmetleri (@Model.Services.Count)</h5>
+                @if (!Model.Services.Any())
+                {
+                    <p class="text-muted">Bu kliniğe henüz hizmet eklenmemiş.</p>
+                }
+                else
+                {
+                    <ul class="list-group mb-3">
+                        @foreach (var service in Model.Services.OrderBy(s => s.Name))
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>@service.Name (@service.DurationMinutes dk)</span>
+                                <span class="badge bg-success">@service.Price.ToString("N2") ₺</span>
+                            </li>
+                        }
+                    </ul>
+                }
+
+                <div class="d-flex gap-2">
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Düzenle</a>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

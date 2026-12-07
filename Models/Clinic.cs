@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace WebProgVetKlinik.Models;
 
-public class Clinic
+public class Clinic : IValidatableObject
 {
     public int Id { get; set; }
 
@@ -33,4 +33,14 @@ public class Clinic
     // İlişkiler
     public ICollection<Service> Services { get; set; } = new List<Service>();
     public ICollection<Veterinarian> Veterinarians { get; set; } = new List<Veterinarian>();
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (ClosingTime <= OpeningTime)
+        {
+            yield return new ValidationResult(
+                "Kapanış saati açılış saatinden sonra olmalıdır.",
+                [nameof(ClosingTime)]);
+        }
+    }
 }

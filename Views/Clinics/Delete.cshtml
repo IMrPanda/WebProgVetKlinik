@@ -1,0 +1,42 @@
+@model Clinic
+@{
+    ViewData["Title"] = "Klinik Sil";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card border-danger shadow-sm">
+            <div class="card-header bg-danger text-white">
+                <h4 class="mb-0">Kliniği Silmek İstediğinize Emin Misiniz?</h4>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-4">Klinik Adı</dt>
+                    <dd class="col-sm-8">@Model.Name</dd>
+
+                    <dt class="col-sm-4">Adres</dt>
+                    <dd class="col-sm-8">@Model.Address</dd>
+
+                    <dt class="col-sm-4">Telefon</dt>
+                    <dd class="col-sm-8">@Model.Phone</dd>
+
+                    <dt class="col-sm-4">Çalışma Saatleri</dt>
+                    <dd class="col-sm-8">@Model.OpeningTime.ToString("HH:mm") - @Model.ClosingTime.ToString("HH:mm")</dd>
+                </dl>
+
+                @if (Model.Services.Any() || Model.Veterinarians.Any())
+                {
+                    <div class="alert alert-warning">
+                        Bu kliniğe bağlı <strong>@Model.Services.Count hizmet</strong> ve <strong>@Model.Veterinarians.Count veteriner</strong> bulunmaktadır. Bağlı kayıtlar silinmeden bu klinik silinemez.
+                    </div>
+                }
+
+                <form asp-action="Delete" method="post" class="d-flex gap-2">
+                    <input type="hidden" asp-for="Id" />
+                    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
