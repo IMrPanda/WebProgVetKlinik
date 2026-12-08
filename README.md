@@ -3,7 +3,7 @@
 Öğrenci No: B241210076
 Ad Soyad: Sinan ULUSINAN
 Ders Grubu: 2A
-GitHub Bağlantısı: (ilk pushu yaptıktan sonra buraya ekleyeceğim)
+GitHub Bağlantısı: https://github.com/IMrPanda/WebProgVetKlinik
 
 ## Proje Hakkında
 2026-2027 Güz Dönemi Web Programlama dersi kapsamında ASP.NET Core MVC kullanılarak geliştirilen bir Veteriner Kliniği Randevu ve Hasta Takip Sistemidir. 
