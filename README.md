@@ -21,6 +21,7 @@ Projede kullanıcı dilediği zaman randevu alabilir, mevcut randevularını gö
 * ModelContextProtocol.AspNetCore 
 * Bootstrap 5, HTML5, CSS3, JavaScript, jQuery
 
+
 ## Geliştirme Durumu
 - [x] **Kurulum ve Temel**: `WebProgVetKlinik` , klasör mimarisi, `README.md` ve ilk Public GitHub push
 - [x] **Veritabanı Modelleri**: Entity sınıfları (`Clinic`, `Service`, `Veterinarian`, `VetAvailability`, `Pet`, `VaccineRecord`, `Appointment`), `DbContext` ve ilk Migration.
