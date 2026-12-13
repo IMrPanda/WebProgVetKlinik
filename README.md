@@ -5,8 +5,6 @@ Ad Soyad: Sinan ULUSINAN
 Ders Grubu: 2A
 GitHub Bağlantısı: https://github.com/IMrPanda/WebProgVetKlinik
 
-
-
 ## Proje Hakkında
 2026-2027 Güz Dönemi Web Programlama dersi kapsamında ASP.NET Core MVC kullanılarak geliştirilen bir Veteriner Kliniği Randevu ve Hasta Takip Sistemidir. 
 Uygulama; klinik hizmetlerinin, veteriner hekimlerin, evcil hayvanların aşı/muayene kayıtlarının ve randevu süreçlerinin yönetimini sağlar. 
@@ -22,8 +20,6 @@ Projede kullanıcı dilediği zaman randevu alabilir, mevcut randevularını gö
 * ASP.NET Core Identity 
 * ModelContextProtocol.AspNetCore 
 * Bootstrap 5, HTML5, CSS3, JavaScript, jQuery
-
-
 
 ## Geliştirme Durumu
 - [x] **Kurulum ve Temel**: `WebProgVetKlinik` , klasör mimarisi, `README.md` ve ilk Public GitHub push
