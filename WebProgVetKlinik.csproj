@@ -7,11 +7,18 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Services\" />
-    <Folder Include="DTO%27s\" />
-    <Folder Include="McpTools\" />
-    <Folder Include="Data\" />
-    <Folder Include="ApiControllers\" />
+    <Compile Remove="Data\**" />
+    <Compile Remove="DTO%27s\**" />
+    <Compile Remove="Services\**" />
+    <Content Remove="Data\**" />
+    <Content Remove="DTO%27s\**" />
+    <Content Remove="Services\**" />
+    <EmbeddedResource Remove="Data\**" />
+    <EmbeddedResource Remove="DTO%27s\**" />
+    <EmbeddedResource Remove="Services\**" />
+    <None Remove="Data\**" />
+    <None Remove="DTO%27s\**" />
+    <None Remove="Services\**" />
   </ItemGroup>
 
 </Project>
