@@ -33,3 +33,7 @@ Projede kullanıcı dilediği zaman randevu alabilir, mevcut randevularını gö
 - [ ] **REST API ve LINQ Raporlama**: `ApiControllers/` altında DTO dönen, doğru HTTP durum kodlarını (200/201/400/404) kullanan LINQ filtreli uçlar.
 - [ ] **MCP Sunucusu Entegrasyonu**: `ModelContextProtocol.AspNetCore` kurulumu, aynı servis katmanını kullanan 3 yetkilendirilmiş araç (`uygun_saatler`, `asi_takvimi`, `randevu_olustur`).
 - [ ] **Arayüz ve Final Raporu**: Bootstrap 5 düzenlemeleri, MCP Inspector testi, ER diyagramı ve ekran görüntüleriyle `README.md` raporunun tamamlanması.
+    
+## Detaylı durum raporu
+- [X]  Her şeyi tek klasöre yığmak yerine sorumlulukları baştan ayırmak için klasör iskeletini (Controllers, ApiControllers, McpTools, Services, Models, DTOs, Data, Views) oluşturduk.
+- [X]  SQL yazıp tablo oluşturmak yerine Entity Framework Core kullanarak C# sınıflarından otomatik veritabanı üretmek ve sistemin temel varlıklarını (Klinik, Hizmet, Veteriner, Müsaitlik, Hayvan, Aşı, Randevu) birbirine bağlamak için. Model sınıfları eklendi. Data sınıfında Dbset içinde tablolar tanımlandı.
