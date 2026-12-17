@@ -1,0 +1,384 @@
+diff --git a/Data/ApplicationDbContext.cs b/Data/ApplicationDbContext.cs
+index 44155ac..0311691 100644
+--- a/Data/ApplicationDbContext.cs
++++ b/Data/ApplicationDbContext.cs
+@@ -1,4 +1,6 @@
+ ﻿using Microsoft.EntityFrameworkCore;
++using WebProgVetKlinik.Models;
++
+ namespace WebProgVetKlinik.Data
+ {
+     public class ApplicationDbContext : DbContext
+@@ -7,5 +9,20 @@ namespace WebProgVetKlinik.Data
+             : base(options)
+         {
+         }
++
++        public DbSet<Clinic> Clinics => Set<Clinic>();
++        public DbSet<Service> Services => Set<Service>();
++
++        protected override void OnModelCreating(ModelBuilder modelBuilder)
++        {
++            base.OnModelCreating(modelBuilder);
++
++           
++            modelBuilder.Entity<Service>()
++                .HasOne(s => s.Clinic)
++                .WithMany(c => c.Services)
++                .HasForeignKey(s => s.ClinicId)
++                .OnDelete(DeleteBehavior.Restrict); // bir kliniğe bağlı hizmetler varken klinik silinmesin
++        }
+     }
+ }
+diff --git a/Models/Clinic.cs b/Models/Clinic.cs
+new file mode 100644
+index 0000000..c81c6a7
+--- /dev/null
++++ b/Models/Clinic.cs
+@@ -0,0 +1,36 @@
++﻿using System.ComponentModel.DataAnnotations;
++namespace WebProgVetKlinik.Models
++{
++    public class Clinic
++    {
++        public int Id { get; set; }
++
++        [Required(ErrorMessage = "Klinik adı girilmesi zorunludur.")]
++        [StringLength(150, ErrorMessage = "Klinik adı en fazla 150 karakter olabilir.")]
++        [Display(Name = "Klinik Adı")]
++        public string Name { get; set; } = string.Empty;
++
++        [Required(ErrorMessage = "Adres zorunludur.")]
++        [StringLength(200, ErrorMessage = "Adres en fazla 200 karakter olabilir.")]
++        [Display(Name = "Adres")]
++        public string Adres { get; set; } = string.Empty;
++
++        [Required(ErrorMessage = "Telefon numarası zorunludur.")]
++        [Phone(ErrorMessage = "Geçerli bir telefon numarası giriniz.")]
++        [StringLength(20)]
++        [Display(Name = "Telefon")]
++        public string TelNo { get; set; } = string.Empty;
++
++        [Required(ErrorMessage = "Açılış saati zorunludur.")]
++        [Display(Name = "Açılış Saati")]
++        public TimeOnly OpTime { get; set; } = new TimeOnly(9, 0);
++
++        [Required(ErrorMessage = "Kapanış saati zorunludur.")]
++        [Display(Name = "Kapanış Saati")]
++        public TimeOnly EndingTime { get; set; } = new TimeOnly(18, 0);
++
++        // 1 Kliniğin birden fazla Hizmeti olabilir
++        public ICollection<Service> Services { get; set; } = new List<Service>();
++    }
++}
++
+diff --git a/Models/Service.cs b/Models/Service.cs
+new file mode 100644
+index 0000000..31ac39a
+--- /dev/null
++++ b/Models/Service.cs
+@@ -0,0 +1,36 @@
++﻿using System.ComponentModel.DataAnnotations;
++using System.ComponentModel.DataAnnotations.Schema;
++
++namespace WebProgVetKlinik.Models
++{
++    public class Service
++    {
++        public int Id { get; set; }
++
++        [Required(ErrorMessage = "Hizmet adı girilmesi zorunludur.")]
++        [StringLength(80, ErrorMessage = "Hizmet adı en fazla 80 karakter olabilir.")]
++        [Display(Name = "Hizmet Adı")]
++        public string Name { get; set; } = string.Empty;
++
++        [StringLength(300, ErrorMessage = "Açıklama en fazla 300 karakter olabilir.")]
++        [Display(Name = "Açıklama")]
++        public string? Description { get; set; }
++
++        [Required(ErrorMessage = "Süre zorunludur.")]
++        [Range(5, 180, ErrorMessage = "Süre 5 ile 180 dakika arasında olmalıdır.")]
++        [Display(Name = "Süre (Dakika)")]
++        public int DurationMinutes { get; set; } = 30;
++
++        [Required(ErrorMessage = "Ücret zorunludur.")]
++        [Range(0, 100000, ErrorMessage = "Ücret 0 ile 100.000 TL arasında olmalıdır.")]
++        [Column(TypeName = "decimal(10,2)")]
++        [Display(Name = "Ücret (TL)")]
++        public decimal Price { get; set; }
++
++        // Bu hizmet hangi kliniğe ait
++        [Required(ErrorMessage = "Klinik seçimi zorunludur.")]
++        [Display(Name = "Klinik")]
++        public int ClinicId { get; set; }
++        public Clinic? Clinic { get; set; }
++    }
++}
+diff --git a/Program.cs b/Program.cs
+index 43b5351..29aa503 100644
+--- a/Program.cs
++++ b/Program.cs
+@@ -1,5 +1,6 @@
+ using Microsoft.EntityFrameworkCore;
+ using WebProgVetKlinik.Data;
++using WebProgVetKlinik.Services;
+ 
+ var builder = WebApplication.CreateBuilder(args);
+ builder.Services.AddDbContext<ApplicationDbContext>(options =>
+@@ -7,6 +8,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
+ 
+ // Add services to the container.
+ builder.Services.AddControllersWithViews();
++builder.Services.AddScoped<IClinicService, ClinicService>();
++builder.Services.AddScoped<IServiceService, ServiceCatalogService>();
+ 
+ var app = builder.Build();
+ 
+diff --git a/Services/ClinicService.cs b/Services/ClinicService.cs
+new file mode 100644
+index 0000000..801a57c
+--- /dev/null
++++ b/Services/ClinicService.cs
+@@ -0,0 +1,77 @@
++﻿using Microsoft.EntityFrameworkCore;
++using WebProgVetKlinik.Data;
++using WebProgVetKlinik.Models;
++
++namespace WebProgVetKlinik.Services
++{
++    public class ClinicService : IClinicService
++    {
++        private readonly ApplicationDbContext _context;
++
++        public ClinicService(ApplicationDbContext context)
++        {
++            _context = context;
++        }
++
++        public async Task<List<Clinic>> GetAllAsync() // kliniklerin listesi
++        {
++            return await _context.Clinics
++                .Include(c => c.Services)
++                .OrderBy(c => c.Name)
++                .ToListAsync();
++        }
++
++        public async Task<Clinic?> GetByIdAsync(int id) 
++        {
++            return await _context.Clinics
++                .Include(c => c.Services)
++                .FirstOrDefaultAsync(c => c.Id == id);
++        }
++
++        public async Task<ServiceCevap> CreateAsync(Clinic clinic)
++        {
++            if (clinic.EndingTime <= clinic.OpTime)
++                return ServiceCevap.Fail("Kapanış saati, açılış saatinden sonra olmalıdır.");
++
++            _context.Clinics.Add(clinic);
++            await _context.SaveChangesAsync();
++            return ServiceCevap.Ok();
++        }
++
++        public async Task<ServiceCevap> UpdateAsync(Clinic clinic)
++        {
++            if (clinic.EndingTime <= clinic.OpTime)
++                return ServiceCevap.Fail("Kapanış saati, açılış saatinden sonra olmalıdır.");
++
++            var existing = await _context.Clinics.FindAsync(clinic.Id);
++            if (existing == null)
++                return ServiceCevap.Fail("Klinik bulunamadı.");
++
++            existing.Name = clinic.Name;
++            existing.Adres = clinic.Adres;
++            existing.TelNo = clinic.TelNo;
++            existing.OpTime = clinic.OpTime;
++            existing.EndingTime = clinic.EndingTime;
++
++            await _context.SaveChangesAsync();
++            return ServiceCevap.Ok();
++        }
++
++        public async Task<ServiceCevap> DeleteAsync(int id)
++        {
++            var clinic = await _context.Clinics
++                .Include(c => c.Services)
++                .FirstOrDefaultAsync(c => c.Id == id);
++
++            if (clinic == null)
++                return ServiceCevap.Fail("Klinik bulunamadı.");
++
++            if (clinic.Services.Any())
++                return ServiceCevap.Fail("Bu kliniğe bağlı hizmetler bulunduğu için silinemez. Önce hizmetleri silin.");
++
++            _context.Clinics.Remove(clinic);
++            await _context.SaveChangesAsync();
++            return ServiceCevap.Ok();
++        }
++    }
++}
+diff --git a/Services/IClinicService.cs b/Services/IClinicService.cs
+new file mode 100644
+index 0000000..4fde409
+--- /dev/null
++++ b/Services/IClinicService.cs
+@@ -0,0 +1,13 @@
++﻿using WebProgVetKlinik.Models;
++
++namespace WebProgVetKlinik.Services
++{
++    public interface IClinicService
++    {
++        Task<List<Clinic>> GetAllAsync();
++        Task<Clinic?> GetByIdAsync(int id);
++        Task<ServiceCevap> CreateAsync(Clinic clinic);
++        Task<ServiceCevap> UpdateAsync(Clinic clinic);
++        Task<ServiceCevap> DeleteAsync(int id);
++    }
++}
+diff --git a/Services/IServiceService.cs b/Services/IServiceService.cs
+new file mode 100644
+index 0000000..cc18e59
+--- /dev/null
++++ b/Services/IServiceService.cs
+@@ -0,0 +1,13 @@
++﻿using WebProgVetKlinik.Models;
++
++namespace WebProgVetKlinik.Services
++{
++    public interface IServiceService
++    {
++        Task<List<Service>> GetAllAsync(int? clinicId = null);
++        Task<Service?> GetByIdAsync(int id);
++        Task<ServiceCevap> CreateAsync(Service service);
++        Task<ServiceCevap> UpdateAsync(Service service);
++        Task<ServiceCevap> DeleteAsync(int id);
++    }
++}
+diff --git a/Services/ServiceCevap.cs b/Services/ServiceCevap.cs
+new file mode 100644
+index 0000000..80ee4a6
+--- /dev/null
++++ b/Services/ServiceCevap.cs
+@@ -0,0 +1,11 @@
++﻿namespace WebProgVetKlinik.Services
++{
++    public class ServiceCevap
++    {
++        public bool Success { get; set; }
++        public string? ErrorMessage { get; set; }
++
++        public static ServiceCevap Ok() => new() { Success = true };
++        public static ServiceCevap Fail(string message) => new() { Success = false, ErrorMessage = message };
++    }
++}
+diff --git a/Services/ServiceService.cs b/Services/ServiceService.cs
+new file mode 100644
+index 0000000..2ddf37f
+--- /dev/null
++++ b/Services/ServiceService.cs
+@@ -0,0 +1,92 @@
++﻿using Microsoft.EntityFrameworkCore;
++using WebProgVetKlinik.Data;
++using WebProgVetKlinik.Models;
++
++namespace WebProgVetKlinik.Services
++{
++    public class ServiceCatalogService : IServiceService
++    {
++        private readonly ApplicationDbContext _context;
++
++        public ServiceCatalogService(ApplicationDbContext context)
++        {
++            _context = context;
++        }
++
++        public async Task<List<Service>> GetAllAsync(int? clinicId = null)
++        {
++            var query = _context.Services
++                .Include(s => s.Clinic)
++                .AsQueryable();
++
++            if (clinicId.HasValue)
++                query = query.Where(s => s.ClinicId == clinicId.Value);
++
++            return await query
++                .OrderBy(s => s.Clinic!.Name)
++                .ThenBy(s => s.Name)
++                .ToListAsync();
++        }
++
++        public async Task<Service?> GetByIdAsync(int id)
++        {
++            return await _context.Services
++                .Include(s => s.Clinic)
++                .FirstOrDefaultAsync(s => s.Id == id);
++        }
++
++        public async Task<ServiceCevap> CreateAsync(Service service)
++        {
++            var clinicExists = await _context.Clinics.AnyAsync(c => c.Id == service.ClinicId);
++            if (!clinicExists)
++                return ServiceCevap.Fail("Seçilen klinik bulunamadı.");
++
++            var duplicate = await _context.Services.AnyAsync(s =>
++                s.ClinicId == service.ClinicId &&
++                s.Name.ToLower() == service.Name.Trim().ToLower());
++
++            if (duplicate)
++                return ServiceCevap.Fail("Bu klinikte aynı isimde bir hizmet zaten mevcut.");
++
++            service.Name = service.Name.Trim();
++            _context.Services.Add(service);
++            await _context.SaveChangesAsync();
++            return ServiceCevap.Ok();
++        }
++
++        public async Task<ServiceCevap> UpdateAsync(Service service)
++        {
++            var existing = await _context.Services.FindAsync(service.Id);
++            if (existing == null)
++                return ServiceCevap.Fail("Hizmet bulunamadı.");
++
++            var duplicate = await _context.Services.AnyAsync(s =>
++                s.Id != service.Id &&
++                s.ClinicId == service.ClinicId &&
++                s.Name.ToLower() == service.Name.Trim().ToLower());
++
++            if (duplicate)
++                return ServiceCevap.Fail("Bu klinikte aynı isimde başka bir hizmet zaten mevcut.");
++
++            existing.Name = service.Name.Trim();
++            existing.Description = service.Description;
++            existing.DurationMinutes = service.DurationMinutes;
++            existing.Price = service.Price;
++            existing.ClinicId = service.ClinicId;
++
++            await _context.SaveChangesAsync();
++            return ServiceCevap.Ok();
++        }
++
++        public async Task<ServiceCevap> DeleteAsync(int id)
++        {
++            var service = await _context.Services.FindAsync(id);
++            if (service == null)
++                return ServiceCevap.Fail("Hizmet bulunamadı.");
++
++            _context.Services.Remove(service);
++            await _context.SaveChangesAsync();
++            return ServiceCevap.Ok();
++        }
++    }
++}
+diff --git a/WebProgVetKlinik.csproj b/WebProgVetKlinik.csproj
+index 389efbe..029da4c 100644
+--- a/WebProgVetKlinik.csproj
++++ b/WebProgVetKlinik.csproj
+@@ -14,7 +14,6 @@
+   </ItemGroup>
+ 
+   <ItemGroup>
+-    <Folder Include="Services\" />
+     <Folder Include="ApiControllers\" />
+     <Folder Include="DTOs\" />
+     <Folder Include="McpTools\" />

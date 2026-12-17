@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using WebProgVetKlinik.Data;
+using WebProgVetKlinik.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -7,6 +8,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<IClinicService, ClinicService>();
+builder.Services.AddScoped<IServiceService, ServiceCatalogService>();
 
 var app = builder.Build();
 
