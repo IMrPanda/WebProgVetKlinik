@@ -60,6 +60,11 @@ namespace WebProgVetKlinik.Services
             if (existing == null)
                 return ServiceCevap.Fail("Hizmet bulunamadı.");
 
+            var clinicExists = await _context.Clinics.AnyAsync(c => c.Id == service.ClinicId);
+            if (!clinicExists)
+                return ServiceCevap.Fail("Seçilen klinik bulunamadı.");
+
+
             var duplicate = await _context.Services.AnyAsync(s =>
                 s.Id != service.Id &&
                 s.ClinicId == service.ClinicId &&

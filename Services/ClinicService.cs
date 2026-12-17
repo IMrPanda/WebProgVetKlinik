@@ -33,6 +33,13 @@ namespace WebProgVetKlinik.Services
             if (clinic.EndingTime <= clinic.OpTime)
                 return ServiceCevap.Fail("Kapanış saati, açılış saatinden sonra olmalıdır.");
 
+            var duplicate = await _context.Clinics.AnyAsync(c => c.Name.ToLower() == clinic.Name.Trim().ToLower());
+            if (duplicate)
+                return ServiceCevap.Fail("Bu isimde bir klinik zaten mevcut.");
+
+            clinic.Name = clinic.Name.Trim();
+
+
             _context.Clinics.Add(clinic);
             await _context.SaveChangesAsync();
             return ServiceCevap.Ok();
@@ -46,6 +53,11 @@ namespace WebProgVetKlinik.Services
             var existing = await _context.Clinics.FindAsync(clinic.Id);
             if (existing == null)
                 return ServiceCevap.Fail("Klinik bulunamadı.");
+
+            var duplicate = await _context.Clinics.AnyAsync(c => c.Id != clinic.Id && c.Name.ToLower() == clinic.Name.Trim().ToLower());
+            if (duplicate)
+                return ServiceCevap.Fail("Bu isimde başka bir klinik zaten mevcut.");
+
 
             existing.Name = clinic.Name;
             existing.Adres = clinic.Adres;
