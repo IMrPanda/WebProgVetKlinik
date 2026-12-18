@@ -1,1247 +1,273 @@
-diff --git a/Controllers/PetsController.cs b/Controllers/PetsController.cs
+diff --git a/Controllers/VetApiController.cs b/Controllers/VetApiController.cs
 new file mode 100644
-index 0000000..0190b70
+index 0000000..9769763
 --- /dev/null
-+++ b/Controllers/PetsController.cs
-@@ -0,0 +1,105 @@
-+﻿using System.Security.Claims;
-+using Microsoft.AspNetCore.Authorization;
-+using Microsoft.AspNetCore.Mvc;
-+using WebProgVetKlinik.Models;
++++ b/Controllers/VetApiController.cs
+@@ -0,0 +1,114 @@
++﻿using Microsoft.AspNetCore.Mvc;
 +using WebProgVetKlinik.Services;
 +
 +namespace WebProgVetKlinik.Controllers
 +{
-+    [Authorize]
-+    public class PetsController : Controller
++    [Route("api")]
++    [ApiController]
++    public class VetApiController : ControllerBase
 +    {
-+        private readonly IPetService _petService;
-+
-+        public PetsController(IPetService petService)
-+        {
-+            _petService = petService;
-+        }
-+
-+        private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-+
-+        // GET: Pets
-+        public async Task<IActionResult> Index()
-+        {
-+            var pets = await _petService.GetByUserIdAsync(CurrentUserId);
-+            return View(pets);
-+        }
-+
-+        // GET: Create
-+        public IActionResult Create()
-+        {
-+            return View(new Hayvan());
-+        }
-+
-+        // POST: Create
-+        [HttpPost]
-+        [ValidateAntiForgeryToken]
-+        public async Task<IActionResult> Create([Bind("Name,Tür,Irk,Age")] Hayvan pet)
-+        {
-+            if (!ModelState.IsValid)
-+                return View(pet);
-+
-+            pet.UserId = CurrentUserId;
-+            await _petService.CreateAsync(pet);
-+
-+            TempData["Success"] = "Evcil hayvanınız başarıyla eklendi.";
-+            return RedirectToAction(nameof(Index));
-+        }
-+
-+        // GET: Edit
-+        public async Task<IActionResult> Edit(int id)
-+        {
-+            var pet = await _petService.GetByIdAsync(id, CurrentUserId);
-+            if (pet == null)
-+                return NotFound();
-+
-+            return View(pet);
-+        }
-+
-+        // POST: Edit
-+        [HttpPost]
-+        [ValidateAntiForgeryToken]
-+        public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Tür,Irk,Age")] Hayvan pet)
-+        {
-+            if (id != pet.Id)
-+                return BadRequest();
-+
-+            if (!ModelState.IsValid)
-+                return View(pet);
-+
-+            var result = await _petService.UpdateAsync(pet, CurrentUserId);
-+            if (!result.Success)
-+            {
-+                ModelState.AddModelError(string.Empty, result.ErrorMessage!);
-+                return View(pet);
-+            }
-+
-+            TempData["Success"] = "Evcil hayvan bilgileri güncellendi.";
-+            return RedirectToAction(nameof(Index));
-+        }
-+
-+        // GET: Delete
-+        public async Task<IActionResult> Delete(int id)
-+        {
-+            var pet = await _petService.GetByIdAsync(id, CurrentUserId);
-+            if (pet == null)
-+                return NotFound();
-+
-+            return View(pet);
-+        }
-+
-+        // POST: Delete
-+        [HttpPost, ActionName("Delete")]
-+        [ValidateAntiForgeryToken]
-+        public async Task<IActionResult> DeleteConfirmed(int id)
-+        {
-+            var result = await _petService.DeleteAsync(id, CurrentUserId);
-+            if (!result.Success)
-+                TempData["Error"] = result.ErrorMessage;
-+            else
-+                TempData["Success"] = "Evcil hayvan silindi.";
-+
-+            return RedirectToAction(nameof(Index));
-+        }
-+    }
-+}
-diff --git a/Controllers/RandevuController.cs b/Controllers/RandevuController.cs
-new file mode 100644
-index 0000000..8b6ba08
---- /dev/null
-+++ b/Controllers/RandevuController.cs
-@@ -0,0 +1,156 @@
-+﻿using System.Security.Claims;
-+using Microsoft.AspNetCore.Authorization;
-+using Microsoft.AspNetCore.Mvc;
-+using Microsoft.AspNetCore.Mvc.Rendering;
-+using WebProgVetKlinik.Models;
-+using WebProgVetKlinik.Services;
-+
-+namespace WebProgVetKlinik.Controllers
-+{
-+    [Authorize]
-+    public class RandevuController : Controller
-+    {
-+        private readonly IRandevuService _randevuService;
-+        private readonly IPetService _petService;
 +        private readonly IClinicService _clinicService;
 +        private readonly IServiceService _serviceService;
 +        private readonly IVeterinerService _vetService;
++        private readonly IRandevuService _randevuService;
 +
-+        public RandevuController(
-+            IRandevuService randevuService,
-+            IPetService petService,
++        public VetApiController(
 +            IClinicService clinicService,
 +            IServiceService serviceService,
-+            IVeterinerService vetService)
++            IVeterinerService vetService,
++            IRandevuService randevuService)
 +        {
-+            _randevuService = randevuService;
-+            _petService = petService;
 +            _clinicService = clinicService;
 +            _serviceService = serviceService;
 +            _vetService = vetService;
++            _randevuService = randevuService;
 +        }
 +
-+        private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-+
-+        // GET: Randevu
-+        public async Task<IActionResult> Index()
++        // GET: clinics
++        [HttpGet("clinics")]
++        public async Task<IActionResult> GetClinics()
 +        {
-+            var isAdmin = User.IsInRole("Admin");
-+            var list = isAdmin
-+                ? await _randevuService.GetAllAsync()
-+                : await _randevuService.GetByUserIdAsync(CurrentUserId);
-+
-+            return View(list);
-+        }
-+
-+        // GET: Create
-+        public async Task<IActionResult> Create()
-+        {
-+            await LoadDropdownsAsync();
-+            return View(new Randevu());
-+        }
-+
-+        // POST: Create
-+        [HttpPost]
-+        [ValidateAntiForgeryToken]
-+        public async Task<IActionResult> Create([Bind("HayvanId,ClinicId,ServiceId,VeterinerId,RandevuDate,StartTime,Notlar")] Randevu randevu)
-+        {
-+            if (!ModelState.IsValid)
++            var clinics = await _clinicService.GetAllAsync();
++            var result = clinics.Select(c => new
 +            {
-+                await LoadDropdownsAsync(randevu.ClinicId);
-+                return View(randevu);
-+            }
++                c.Id,
++                c.Name,
++                c.Adres,
++                c.TelNo,
++                OpTime = c.OpTime.ToString("HH:mm"),
++                EndingTime = c.EndingTime.ToString("HH:mm")
++            });
 +
-+            var result = await _randevuService.CreateAsync(randevu, CurrentUserId);
-+            if (!result.Success)
-+            {
-+                ModelState.AddModelError(string.Empty, result.ErrorMessage!);
-+                await LoadDropdownsAsync(randevu.ClinicId);
-+                return View(randevu);
-+            }
-+
-+            TempData["Success"] = "Randevunuz başarıyla oluşturuldu.";
-+            return RedirectToAction(nameof(Index));
++            return Ok(result);
 +        }
 +
-+        // POST: ChangeStatus
-+        [HttpPost]
-+        [ValidateAntiForgeryToken]
-+        public async Task<IActionResult> ChangeStatus(int id, RandevuDurum status)
-+        {
-+            var result = await _randevuService.UpdateStatusAsync(id, status, CurrentUserId, User.IsInRole("Admin"));
-+            if (!result.Success)
-+                TempData["Error"] = result.ErrorMessage;
-+            else
-+                TempData["Success"] = "Randevu durumu güncellendi.";
-+
-+            return RedirectToAction(nameof(Index));
-+        }
-+
-+        // klinik seçilince sadece o kliniğe ait özellikleri getirmek
-+        [HttpGet]
-+        public async Task<IActionResult> GetClinicOptions(int clinicId)
++        // GET: services  veya  services?clinicId=1
++        [HttpGet("services")]
++        public async Task<IActionResult> GetServices([FromQuery] int? clinicId)
 +        {
 +            var services = await _serviceService.GetAllAsync(clinicId);
++            var result = services.Select(s => new
++            {
++                s.Id,
++                s.Name,
++                s.Description,
++                s.DurationMinutes,
++                s.Price,
++                ClinicName = s.Clinic?.Name
++            });
++
++            return Ok(result);
++        }
++
++        // GET: veterinerler  veya  veterinerler?clinicId=1
++        [HttpGet("veterinerler")]
++        public async Task<IActionResult> GetVeterinarians([FromQuery] int? clinicId)
++        {
 +            var vets = await _vetService.GetAllAsync(clinicId);
-+
-+            return Json(new
++            var result = vets.Select(v => new
 +            {
-+                services = services.Select(s => new { id = s.Id, name = $"{s.Name} ({s.DurationMinutes} dk - {s.Price:N0} TL)" }),
-+                vets = vets.Select(v => new { id = v.Id, name = $"{v.FullName} ({v.Specialization})" })
-+            });
-+        }
-+
-+        // Veteriner seçilince çalışma gün ve saatlerini getir
-+        [HttpGet]
-+        public async Task<IActionResult> GetVetAvailabilities(int vetId)
-+        {
-+            var vet = await _vetService.GetByIdAsync(vetId);
-+            if (vet == null)
-+                return Json(Array.Empty<object>());
-+
-+            var gunler = new Dictionary<DayOfWeek, string>
-+    {
-+        { DayOfWeek.Monday, "Pazartesi" },
-+        { DayOfWeek.Tuesday, "Salı" },
-+        { DayOfWeek.Wednesday, "Çarşamba" },
-+        { DayOfWeek.Thursday, "Perşembe" },
-+        { DayOfWeek.Friday, "Cuma" },
-+        { DayOfWeek.Saturday, "Cumartesi" },
-+        { DayOfWeek.Sunday, "Pazar" }
-+    };
-+
-+            var list = vet.Availabilities.Select(a => new
-+            {
-+                day = gunler[a.DayOfWeek],
-+                start = a.StartTime.ToString("HH:mm"),
-+                end = a.EndTime.ToString("HH:mm")
++                v.Id,
++                v.FullName,
++                v.Specialization,
++                v.Phone,
++                ClinicName = v.Clinic?.Name,
++                Availabilities = v.Availabilities.Select(a => new
++                {
++                    Day = a.DayOfWeek.ToString(),
++                    Start = a.StartTime.ToString("HH:mm"),
++                    End = a.EndTime.ToString("HH:mm")
++                })
 +            });
 +
-+            return Json(list);
++            return Ok(result);
 +        }
 +
-+
-+        private async Task LoadDropdownsAsync(int? selectedClinicId = null)
++        // GET: randevular  veya  randevular?date=2026-12-21
++        [HttpGet("randevular")]
++        public async Task<IActionResult> GetAppointments([FromQuery] DateOnly? date, [FromQuery] int? veterinerId)
 +        {
-+            var pets = await _petService.GetByUserIdAsync(CurrentUserId);
-+            var clinics = await _clinicService.GetAllAsync();
++            var list = await _randevuService.GetAllAsync();
 +
-+            ViewBag.HayvanId = new SelectList(pets, "Id", "Name");
-+            ViewBag.ClinicId = new SelectList(clinics, "Id", "Name", selectedClinicId);
++            if (date.HasValue)
++                list = list.Where(r => r.RandevuDate == date.Value).ToList();
 +
-+            if (selectedClinicId.HasValue)
++            if (veterinerId.HasValue)
++                list = list.Where(r => r.VeterinerId == veterinerId.Value).ToList();
++
++            var result = list.Select(r => new
 +            {
-+                var services = await _serviceService.GetAllAsync(selectedClinicId.Value);
-+                var vets = await _vetService.GetAllAsync(selectedClinicId.Value);
-+                ViewBag.ServiceId = new SelectList(services, "Id", "Name");
-+                ViewBag.VeterinerId = new SelectList(vets, "Id", "FullName");
-+            }
-+            else
-+            {
-+                ViewBag.ServiceId = new SelectList(Enumerable.Empty<SelectListItem>());
-+                ViewBag.VeterinerId = new SelectList(Enumerable.Empty<SelectListItem>());
-+            }
++                r.Id,
++                Date = r.RandevuDate.ToString("yyyy-MM-dd"),
++                StartTime = r.StartTime.ToString("HH:mm"),
++                EndTime = r.EndTime.ToString("HH:mm"),
++                Status = r.Status.ToString(),
++                Pet = r.Hayvan?.Name,
++                Clinic = r.Clinic?.Name,
++                Service = r.Service?.Name,
++                Veteriner = r.Veteriner?.FullName
++            });
++
++            return Ok(result);
 +        }
 +    }
 +}
-diff --git a/Data/ApplicationDbContext.cs b/Data/ApplicationDbContext.cs
-index 074a3af..f19fa51 100644
---- a/Data/ApplicationDbContext.cs
-+++ b/Data/ApplicationDbContext.cs
-@@ -14,9 +14,12 @@ namespace WebProgVetKlinik.Data
-         public DbSet<Clinic> Clinics => Set<Clinic>();
-         public DbSet<Service> Services => Set<Service>();
- 
--        public DbSet<Veteriner> Veterinarians => Set<Veteriner>();
-+        public DbSet<Veteriner> Veterinerler => Set<Veteriner>();
-         public DbSet<VeterinerMüsait> VeterinerMüsaitler => Set<VeterinerMüsait>();
- 
-+        public DbSet<Hayvan> Hayvanlar => Set<Hayvan>();
-+        public DbSet<Randevu> Randevular  => Set<Randevu>();
-+
- 
-         protected override void OnModelCreating(ModelBuilder modelBuilder)
-         {
-@@ -41,6 +44,30 @@ namespace WebProgVetKlinik.Data
-                 .HasForeignKey(va => va.VeterinerId)
-                 .OnDelete(DeleteBehavior.Cascade); // bir veteriner silindiğinde onun müsaitlik kayıtları da silinsin
- 
-+            modelBuilder.Entity<Randevu>()
-+                .HasOne(a => a.Hayvan)
-+                .WithMany()
-+                .HasForeignKey(a => a.HayvanId)
-+                .OnDelete(DeleteBehavior.Restrict); // bir hayvana bağlı randevular varken hayvan silinmesin
-+
-+            modelBuilder.Entity<Randevu>()
-+                .HasOne(a => a.Clinic)
-+                .WithMany()
-+                .HasForeignKey(a => a.ClinicId)
-+                .OnDelete(DeleteBehavior.Restrict); // bir kliniğe bağlı randevular varken klinik silinmesin
-+
-+            modelBuilder.Entity<Randevu>()
-+                .HasOne(a => a.Service)
-+                .WithMany()
-+                .HasForeignKey(a => a.ServiceId)
-+                .OnDelete(DeleteBehavior.Restrict); // bir hizmete bağlı randevular varken hizmet silinmesin
-+
-+            modelBuilder.Entity<Randevu>()
-+                .HasOne(a => a.Veteriner)
-+                .WithMany()
-+                .HasForeignKey(a => a.VeterinerId)
-+                .OnDelete(DeleteBehavior.Restrict); // bir veteriner randevular varken veteriner silinmesin
-+
-         }
-     }
- }
-diff --git a/Models/Hayvan.cs b/Models/Hayvan.cs
+diff --git a/McpTools/VetMcpTools.cs b/McpTools/VetMcpTools.cs
 new file mode 100644
-index 0000000..e3550a4
+index 0000000..8757d47
 --- /dev/null
-+++ b/Models/Hayvan.cs
-@@ -0,0 +1,32 @@
-+﻿using Microsoft.AspNetCore.Identity;
-+using System.ComponentModel.DataAnnotations;
++++ b/McpTools/VetMcpTools.cs
+@@ -0,0 +1,96 @@
++﻿using System.ComponentModel;
++using System.Text.Json;
++using ModelContextProtocol.Server;
++using WebProgVetKlinik.Services;
 +
-+namespace WebProgVetKlinik.Models
++namespace WebProgVetKlinik.Mcp
 +{
-+    public class Hayvan
++    [McpServerToolType]
++    public class VetMcpTools
 +    {
-+        public int Id { get; set; }
 +
-+        [Required(ErrorMessage = "Hayvan adı zorunludur.")]
-+        [StringLength(60)]
-+        [Display(Name = "Adı")]
-+        public string Name { get; set; } = string.Empty;
++        // klinikleri listeleme
 +
-+        [Required(ErrorMessage = "Tür zorunludur.")]
-+        [StringLength(40)]
-+        [Display(Name = "Tür (Kedi, Köpek vb.)")]
-+        public string Tür{ get; set; } = string.Empty;
++        [McpServerTool, Description("Sistemdeki tüm veteriner kliniklerinin listesini getirir.")]
++        public static async Task<string> KlinikleriListele(IClinicService clinicService)
++        {
++            var clinics = await clinicService.GetAllAsync();
++            var result = clinics.Select(c => new
++            {
++                c.Id,
++                c.Name,
++                c.Adres,
++                c.TelNo,
++                Acilis = c.OpTime.ToString("HH:mm"),
++                Kapanis = c.EndingTime.ToString("HH:mm")
++            });
 +
-+        [StringLength(60)]
-+        [Display(Name = "Irk")]
-+        public string? Irk { get; set; }
++            return JsonSerializer.Serialize(result);
++        }
 +
-+        [Range(0, 50, ErrorMessage = "Yaş 0 ile 50 arasında olmalıdır.")]
-+        [Display(Name = "Yaş")]
-+        public int Age { get; set; }
++        // hizmetleri listeleme
 +
-+        // Hayvanın sahibi 
-+        public string UserId { get; set; } = string.Empty;
-+        public IdentityUser? User { get; set; }
-+    }
-+}
-diff --git a/Models/Randevu.cs b/Models/Randevu.cs
-new file mode 100644
-index 0000000..627b50b
---- /dev/null
-+++ b/Models/Randevu.cs
-@@ -0,0 +1,69 @@
-+﻿using Microsoft.AspNetCore.Identity;
-+using System.ComponentModel.DataAnnotations;
++        [McpServerTool, Description("Hizmetleri listeler. İsteğe bağlı olarak clinicId verilerek belirli bir kliniğin hizmetleri filtrelenebilir.")]
++        public static async Task<string> HizmetleriListele(
++            IServiceService serviceService,
++            [Description("Filtrelenecek klinik ID (opsiyonel)")] int? clinicId = null)
++        {
++            var services = await serviceService.GetAllAsync(clinicId);
++            var result = services.Select(s => new
++            {
++                s.Id,
++                s.Name,
++                s.DurationMinutes,
++                s.Price,
++                Klinik = s.Clinic?.Name
++            });
 +
-+namespace WebProgVetKlinik.Models
-+{
-+    public enum RandevuDurum
-+    {
-+        [Display(Name = "Bekliyor")]
-+        Pending = 0,
++            return JsonSerializer.Serialize(result);
++        }
 +
-+        [Display(Name = "Onaylandı")]
-+        Approved = 1,
++        // veteriner çalışma saatlerini listeleme
 +
-+        [Display(Name = "İptal Edildi")]
-+        Cancelled = 2,
++        [McpServerTool, Description("Veteriner hekimleri ve çalışma (müsaitlik) saatlerini listeler.")]
++        public static async Task<string> VeterinerleriListele(
++            IVeterinerService vetService,
++            [Description("Filtrelenecek klinik ID (opsiyonel)")] int? clinicId = null)
++        {
++            var vets = await vetService.GetAllAsync(clinicId);
++            var result = vets.Select(v => new
++            {
++                v.Id,
++                v.FullName,
++                v.Specialization,
++                Klinik = v.Clinic?.Name,
++                Musaitlikler = v.Availabilities.Select(a => new
++                {
++                    Gun = a.DayOfWeek.ToString(),
++                    Saat = $"{a.StartTime:HH:mm}-{a.EndTime:HH:mm}"
++                })
++            });
 +
-+        [Display(Name = "Tamamlandı")]
-+        Completed = 3
-+    }
++            return JsonSerializer.Serialize(result);
++        }
 +
-+    public class Randevu
-+    {
-+        public int Id { get; set; }
++        // randevuları listeleme
 +
-+        // Randevuyu alan kullanıcı
-+        public string UserId { get; set; } = string.Empty;
-+        public IdentityUser? User { get; set; }
++        [McpServerTool, Description("Sistemdeki randevuları listeler.")]
++        public static async Task<string> RandevulariListele(IRandevuService randevuService)
++        {
++            var list = await randevuService.GetAllAsync();
++            var result = list.Select(r => new
++            {
++                r.Id,
++                Tarih = r.RandevuDate.ToString("yyyy-MM-dd"),
++                Saat = $"{r.StartTime:HH:mm}-{r.EndTime:HH:mm}",
++                Durum = r.Status.ToString(),
++                Hayvan = r.Hayvan?.Name,
++                Klinik = r.Clinic?.Name,
++                Hizmet = r.Service?.Name,
++                Veteriner = r.Veteriner?.FullName
++            });
 +
-+        [Required(ErrorMessage = "Evcil hayvan seçimi zorunludur.")]
-+        [Display(Name = "Evcil Hayvan")]
-+        public int HayvanId { get; set; }
-+        public Hayvan? Hayvan { get; set; }
-+
-+        [Required(ErrorMessage = "Klinik seçimi zorunludur.")]
-+        [Display(Name = "Klinik")]
-+        public int ClinicId { get; set; }
-+        public Clinic? Clinic { get; set; }
-+
-+        [Required(ErrorMessage = "Hizmet seçimi zorunludur.")]
-+        [Display(Name = "Hizmet")]
-+        public int ServiceId { get; set; }
-+        public Service? Service { get; set; }
-+
-+        [Required(ErrorMessage = "Veteriner seçimi zorunludur.")]
-+        [Display(Name = "Veteriner Hekim")]
-+        public int VeterinerId { get; set; }
-+        public Veteriner? Veteriner { get; set; }
-+
-+        [Required(ErrorMessage = "Randevu tarihi zorunludur.")]
-+        [Display(Name = "Tarih")]
-+        public DateOnly RandevuDate { get; set; } = DateOnly.FromDateTime(DateTime.Today.AddDays(1));
-+
-+        [Required(ErrorMessage = "Başlangıç saati zorunludur.")]
-+        [Display(Name = "Başlangıç Saati")]
-+        public TimeOnly StartTime { get; set; } = new TimeOnly(10, 0);
-+
-+        [Display(Name = "Bitiş Saati")]
-+        public TimeOnly EndTime { get; set; }
-+
-+        [Display(Name = "Durum")]
-+        public RandevuDurum Status { get; set; } = RandevuDurum.Pending;
-+
-+        [StringLength(300)]
-+        [Display(Name = "Notlar")]
-+        public string? Notlar{ get; set; }
-+
-+        public DateTime CreatedAt { get; set; } = DateTime.Now;
++            return JsonSerializer.Serialize(result);
++        }
 +    }
 +}
 diff --git a/Program.cs b/Program.cs
-index b0197de..3a955ef 100644
+index 3a955ef..40fc978 100644
 --- a/Program.cs
 +++ b/Program.cs
-@@ -23,6 +23,10 @@ builder.Services.AddControllersWithViews();
- builder.Services.AddScoped<IClinicService, ClinicService>();
- builder.Services.AddScoped<IServiceService, ServiceCatalogService>();
+@@ -25,6 +25,9 @@ builder.Services.AddScoped<IServiceService, ServiceCatalogService>();
  builder.Services.AddScoped<IVeterinerService, VeterinerService>();
-+builder.Services.AddScoped<IPetService, PetService>();
-+builder.Services.AddScoped<IRandevuService, RandevuService>();
+ builder.Services.AddScoped<IPetService, PetService>();
+ builder.Services.AddScoped<IRandevuService, RandevuService>();
++builder.Services.AddMcpServer()
++    .WithHttpTransport()
++    .WithToolsFromAssembly();
+ 
+ 
+ 
+@@ -48,13 +51,15 @@ app.UseAuthorization();
+ 
+ app.MapStaticAssets();
+ 
+-
+ app.MapControllerRoute(
+     name: "default",
+     pattern: "{controller=Home}/{action=Index}/{id?}")
+     .WithStaticAssets();
+ app.MapRazorPages();
+ 
++app.MapMcp("/mcp");
 +
 +
  
+ // roller 
+ using (var scope = app.Services.CreateScope())
+diff --git a/WebProgVetKlinik.csproj b/WebProgVetKlinik.csproj
+index c6cc442..be3afbf 100644
+--- a/WebProgVetKlinik.csproj
++++ b/WebProgVetKlinik.csproj
+@@ -16,7 +16,6 @@
+   <ItemGroup>
+     <Folder Include="ApiControllers\" />
+     <Folder Include="DTOs\" />
+-    <Folder Include="McpTools\" />
+   </ItemGroup>
  
- var app = builder.Build();
-diff --git a/Services/IPetService.cs b/Services/IPetService.cs
-new file mode 100644
-index 0000000..275570e
---- /dev/null
-+++ b/Services/IPetService.cs
-@@ -0,0 +1,13 @@
-+﻿using WebProgVetKlinik.Models;
-+
-+namespace WebProgVetKlinik.Services
-+{
-+    public interface IPetService
-+    {
-+        Task<List<Hayvan>> GetByUserIdAsync(string userId);
-+        Task<Hayvan?> GetByIdAsync(int id, string userId);
-+        Task<ServiceCevap> CreateAsync(Hayvan pet);
-+        Task<ServiceCevap> UpdateAsync(Hayvan pet, string userId);
-+        Task<ServiceCevap> DeleteAsync(int id, string userId);
-+    }
-+}
-diff --git a/Services/IRandevuService.cs b/Services/IRandevuService.cs
-new file mode 100644
-index 0000000..c11eb2f
---- /dev/null
-+++ b/Services/IRandevuService.cs
-@@ -0,0 +1,12 @@
-+﻿using WebProgVetKlinik.Models;
-+
-+namespace WebProgVetKlinik.Services
-+{
-+    public interface IRandevuService
-+    {
-+        Task<List<Randevu>> GetByUserIdAsync(string userId);
-+        Task<List<Randevu>> GetAllAsync();
-+        Task<ServiceCevap> CreateAsync(Randevu randevu, string userId);
-+        Task<ServiceCevap> UpdateStatusAsync(int id, RandevuDurum newStatus, string userId, bool isAdmin);
-+    }
-+}
-diff --git a/Services/PetService.cs b/Services/PetService.cs
-new file mode 100644
-index 0000000..38d971d
---- /dev/null
-+++ b/Services/PetService.cs
-@@ -0,0 +1,75 @@
-+﻿using Microsoft.EntityFrameworkCore;
-+using WebProgVetKlinik.Data;
-+using WebProgVetKlinik.Models;
-+
-+namespace WebProgVetKlinik.Services
-+{
-+    public class PetService : IPetService
-+    {
-+        private readonly ApplicationDbContext _context;
-+
-+        public PetService(ApplicationDbContext context)
-+        {
-+            _context = context;
-+        }
-+
-+        public async Task<List<Hayvan>> GetByUserIdAsync(string userId)
-+        {
-+            return await _context.Hayvanlar
-+                .Where(h => h.UserId == userId)
-+                .OrderBy(h => h.Name)
-+                .ToListAsync();
-+        }
-+
-+        public async Task<Hayvan?> GetByIdAsync(int id, string userId)
-+        {
-+            return await _context.Hayvanlar
-+                .FirstOrDefaultAsync(h => h.Id == id && h.UserId == userId);
-+        }
-+
-+        public async Task<ServiceCevap> CreateAsync(Hayvan pet)
-+        {
-+            pet.Name = pet.Name.Trim();
-+            pet.Tür = pet.Tür.Trim();
-+
-+            _context.Hayvanlar.Add(pet);
-+            await _context.SaveChangesAsync();
-+            return ServiceCevap.Ok();
-+        }
-+
-+        public async Task<ServiceCevap> UpdateAsync(Hayvan pet, string userId)
-+        {
-+            var existing = await _context.Hayvanlar
-+                .FirstOrDefaultAsync(h => h.Id == pet.Id && h.UserId == userId);
-+
-+            if (existing == null)
-+                return ServiceCevap.Fail("Evcil hayvan bulunamadı veya bu işlem için yetkiniz yok.");
-+
-+            existing.Name = pet.Name.Trim();
-+            existing.Tür = pet.Tür.Trim();
-+            existing.Irk = pet.Irk?.Trim();
-+            existing.Age = pet.Age;
-+
-+            await _context.SaveChangesAsync();
-+            return ServiceCevap.Ok();
-+        }
-+
-+        public async Task<ServiceCevap> DeleteAsync(int id, string userId)
-+        {
-+            var pet = await _context.Hayvanlar
-+                .FirstOrDefaultAsync(h => h.Id == id && h.UserId == userId);
-+
-+            if (pet == null)
-+                return ServiceCevap.Fail("Evcil hayvan bulunamadı.");
-+
-+            // Hayvana ait randevu varsa silme
-+            var hasAppointments = await _context.Randevular.AnyAsync(a => a.HayvanId == id);
-+            if (hasAppointments)
-+                return ServiceCevap.Fail("Bu hayvana ait randevu kaydı bulunduğu için silinemez.");
-+
-+            _context.Hayvanlar.Remove(pet);
-+            await _context.SaveChangesAsync();
-+            return ServiceCevap.Ok();
-+        }
-+    }
-+}
-diff --git a/Services/RandevuService.cs b/Services/RandevuService.cs
-new file mode 100644
-index 0000000..4f192d2
---- /dev/null
-+++ b/Services/RandevuService.cs
-@@ -0,0 +1,128 @@
-+﻿using Microsoft.EntityFrameworkCore;
-+using WebProgVetKlinik.Data;
-+using WebProgVetKlinik.Models;
-+
-+namespace WebProgVetKlinik.Services
-+{
-+    public class RandevuService : IRandevuService
-+    {
-+        private readonly ApplicationDbContext _context;
-+
-+        public RandevuService(ApplicationDbContext context)
-+        {
-+            _context = context;
-+        }
-+
-+        public async Task<List<Randevu>> GetByUserIdAsync(string userId)
-+        {
-+            return await _context.Randevular
-+                .Include(r => r.Hayvan)
-+                .Include(r => r.Clinic)
-+                .Include(r => r.Service)
-+                .Include(r => r.Veteriner)
-+                .Where(r => r.UserId == userId)
-+                .OrderByDescending(r => r.RandevuDate)
-+                .ThenByDescending(r => r.StartTime)
-+                .ToListAsync();
-+        }
-+
-+        public async Task<List<Randevu>> GetAllAsync()
-+        {
-+            return await _context.Randevular
-+                .Include(r => r.User)
-+                .Include(r => r.Hayvan)
-+                .Include(r => r.Clinic)
-+                .Include(r => r.Service)
-+                .Include(r => r.Veteriner)
-+                .OrderByDescending(r => r.RandevuDate)
-+                .ThenByDescending(r => r.StartTime)
-+                .ToListAsync();
-+        }
-+
-+        public async Task<ServiceCevap> CreateAsync(Randevu randevu, string userId)
-+        {
-+            // geçmiş tarih kontrolü
-+            var today = DateOnly.FromDateTime(DateTime.Today);
-+            if (randevu.RandevuDate < today)
-+                return ServiceCevap.Fail("Geçmiş bir tarihe randevu alınamaz.");
-+
-+            if (randevu.RandevuDate == today && randevu.StartTime <= TimeOnly.FromDateTime(DateTime.Now))
-+                return ServiceCevap.Fail("Bugün için geçmiş bir saate randevu alınamaz.");
-+
-+            // hayvan kullanıcının mı kontrolü
-+            var petExists = await _context.Hayvanlar
-+                .AnyAsync(h => h.Id == randevu.HayvanId && h.UserId == userId);
-+            if (!petExists)
-+                return ServiceCevap.Fail("Seçilen evcil hayvan bulunamadı.");
-+
-+            // hizmet seçilen klinikte var mı kontrolü
-+            var service = await _context.Services
-+                .FirstOrDefaultAsync(s => s.Id == randevu.ServiceId && s.ClinicId == randevu.ClinicId);
-+            if (service == null)
-+                return ServiceCevap.Fail("Seçilen hizmet bu kliniğe ait değil.");
-+
-+            // veteriner seçilen klinikte var mı kontrolü
-+            var vet = await _context.Veterinerler
-+                .Include(v => v.Availabilities)
-+                .FirstOrDefaultAsync(v => v.Id == randevu.VeterinerId && v.ClinicId == randevu.ClinicId);
-+            if (vet == null)
-+                return ServiceCevap.Fail("Seçilen veteriner bu klinikte çalışmıyor.");
-+
-+            // bitiş saatini hizmet süresine göre otomatik hesapla
-+            var endTime = randevu.StartTime.AddMinutes(service.DurationMinutes);
-+            if (endTime <= randevu.StartTime)
-+                return ServiceCevap.Fail("Randevu saati gün sonunu aşamaz.");
-+
-+            // veteriner o gün ve saat aralığında müsait mi?
-+            var dayOfWeek = randevu.RandevuDate.DayOfWeek;
-+            var isAvailable = vet.Availabilities.Any(a =>
-+                a.DayOfWeek == dayOfWeek &&
-+                randevu.StartTime >= a.StartTime &&
-+                endTime <= a.EndTime);
-+
-+            if (!isAvailable)
-+                return ServiceCevap.Fail("Seçilen veteriner hekim bu gün ve saat aralığında çalışmıyor.");
-+
-+            // aynı veterinerin o tarihte çakışan başka randevusu var mı?
-+            var hasConflict = await _context.Randevular.AnyAsync(r =>
-+                r.VeterinerId == randevu.VeterinerId &&
-+                r.RandevuDate == randevu.RandevuDate &&
-+                r.Status != RandevuDurum.Cancelled &&
-+                randevu.StartTime < r.EndTime &&
-+                endTime > r.StartTime);
-+
-+            if (hasConflict)
-+                return ServiceCevap.Fail("Seçilen veteriner hekimin bu saat aralığında başka bir randevusu var.");
-+
-+            randevu.UserId = userId;
-+            randevu.EndTime = endTime;
-+            randevu.Status = RandevuDurum.Pending;
-+            randevu.CreatedAt = DateTime.Now;
-+
-+            _context.Randevular.Add(randevu);
-+            await _context.SaveChangesAsync();
-+            return ServiceCevap.Ok();
-+        }
-+
-+        public async Task<ServiceCevap> UpdateStatusAsync(int id, RandevuDurum newStatus, string userId, bool isAdmin)
-+        {
-+            var randevu = await _context.Randevular.FindAsync(id);
-+            if (randevu == null)
-+                return ServiceCevap.Fail("Randevu bulunamadı.");
-+
-+            // Admin değilse sadece kendi randevusunu iptal edebilir
-+            if (!isAdmin)
-+            {
-+                if (randevu.UserId != userId)
-+                    return ServiceCevap.Fail("Bu randevu üzerinde işlem yapma yetkiniz yok.");
-+
-+                if (newStatus != RandevuDurum.Cancelled)
-+                    return ServiceCevap.Fail("Sadece randevu iptal işlemi yapabilirsiniz.");
-+            }
-+
-+            randevu.Status = newStatus;
-+            await _context.SaveChangesAsync();
-+            return ServiceCevap.Ok();
-+        }
-+    }
-+}
-diff --git a/Services/VeterinerService.cs b/Services/VeterinerService.cs
-index d5c6383..f7d2f39 100644
---- a/Services/VeterinerService.cs
-+++ b/Services/VeterinerService.cs
-@@ -15,7 +15,7 @@ namespace WebProgVetKlinik.Services
+   <ItemGroup>
+@@ -27,6 +26,7 @@
+       <PrivateAssets>all</PrivateAssets>
+       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+     </PackageReference>
++    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.5.0" />
+   </ItemGroup>
  
-         public async Task<List<Veteriner>> GetAllAsync(int? clinicId = null)
-         {
--            var query = _context.Veterinarians
-+            var query = _context.Veterinerler
-                 .Include(v => v.Clinic)
-                 .Include(v => v.Availabilities)
-                 .AsQueryable();
-@@ -31,7 +31,7 @@ namespace WebProgVetKlinik.Services
- 
-         public async Task<Veteriner?> GetByIdAsync(int id)
-         {
--            return await _context.Veterinarians
-+            return await _context.Veterinerler
-                 .Include(v => v.Clinic)
-                 .Include(v => v.Availabilities.OrderBy(a => a.DayOfWeek).ThenBy(a => a.StartTime))
-                 .FirstOrDefaultAsync(v => v.Id == id);
-@@ -46,14 +46,14 @@ namespace WebProgVetKlinik.Services
-             vet.FullName = vet.FullName.Trim();
-             vet.Specialization = vet.Specialization.Trim();
- 
--            _context.Veterinarians.Add(vet);
-+            _context.Veterinerler.Add(vet);
-             await _context.SaveChangesAsync();
-             return ServiceCevap.Ok();
-         }
- 
-         public async Task<ServiceCevap> UpdateAsync(Veteriner vet)
-         {
--            var existing = await _context.Veterinarians.FindAsync(vet.Id);
-+            var existing = await _context.Veterinerler.FindAsync(vet.Id);
-             if (existing == null)
-                 return ServiceCevap.Fail("Veteriner hekim bulunamadı.");
- 
-@@ -72,11 +72,11 @@ namespace WebProgVetKlinik.Services
- 
-         public async Task<ServiceCevap> DeleteAsync(int id)
-         {
--            var vet = await _context.Veterinarians.FindAsync(id);
-+            var vet = await _context.Veterinerler.FindAsync(id);
-             if (vet == null)
-                 return ServiceCevap.Fail("Veteriner hekim bulunamadı.");
- 
--            _context.Veterinarians.Remove(vet);
-+            _context.Veterinerler.Remove(vet);
-             await _context.SaveChangesAsync();
-             return ServiceCevap.Ok();
-         }
-@@ -86,7 +86,7 @@ namespace WebProgVetKlinik.Services
-             if (availability.EndTime <= availability.StartTime)
-                 return ServiceCevap.Fail("Bitiş saati, başlangıç saatinden sonra olmalıdır.");
- 
--            var vet = await _context.Veterinarians
-+            var vet = await _context.Veterinerler
-                 .Include(v => v.Clinic)
-                 .Include(v => v.Availabilities)
-                 .FirstOrDefaultAsync(v => v.Id == availability.VeterinerId);
-diff --git a/Views/Pets/Create.cshtml b/Views/Pets/Create.cshtml
-new file mode 100644
-index 0000000..8150865
---- /dev/null
-+++ b/Views/Pets/Create.cshtml
-@@ -0,0 +1,46 @@
-+﻿@model WebProgVetKlinik.Models.Hayvan
-+
-+@{
-+    ViewData["Title"] = "Yeni Hayvan Ekle";
-+}
-+
-+<h2>Yeni Evcil Hayvan Ekle</h2>
-+<hr />
-+<div class="row">
-+    <div class="col-md-5">
-+        <form asp-action="Create" method="post">
-+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
-+
-+            <div class="mb-3">
-+                <label asp-for="Name" class="form-label"></label>
-+                <input asp-for="Name" class="form-control" autofocus />
-+                <span asp-validation-for="Name" class="text-danger"></span>
-+            </div>
-+
-+            <div class="mb-3">
-+                <label asp-for="Tür" class="form-label"></label>
-+                <input asp-for="Tür" class="form-control" placeholder="Örn: Kedi, Köpek, Kuş" />
-+                <span asp-validation-for="Tür" class="text-danger"></span>
-+            </div>
-+
-+            <div class="mb-3">
-+                <label asp-for="Irk" class="form-label"></label>
-+                <input asp-for="Irk" class="form-control" placeholder="Örn: Tekir, Golden Retriever" />
-+                <span asp-validation-for="Irk" class="text-danger"></span>
-+            </div>
-+
-+            <div class="mb-3">
-+                <label asp-for="Age" class="form-label"></label>
-+                <input asp-for="Age" type="number" min="0" max="50" class="form-control" />
-+                <span asp-validation-for="Age" class="text-danger"></span>
-+            </div>
-+
-+            <button type="submit" class="btn btn-primary">Kaydet</button>
-+            <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
-+        </form>
-+    </div>
-+</div>
-+
-+@section Scripts {
-+    <partial name="_ValidationScriptsPartial" />
-+}
-diff --git a/Views/Pets/Delete.cshtml b/Views/Pets/Delete.cshtml
-new file mode 100644
-index 0000000..2306f48
---- /dev/null
-+++ b/Views/Pets/Delete.cshtml
-@@ -0,0 +1,26 @@
-+﻿@model WebProgVetKlinik.Models.Hayvan
-+
-+@{
-+    ViewData["Title"] = "Hayvan Sil";
-+}
-+
-+<h2>Evcil Hayvan Sil</h2>
-+<p class="text-danger">Bu evcil hayvanı silmek istediğinize emin misiniz?</p>
-+<hr />
-+
-+<dl class="row">
-+    <dt class="col-sm-2">Adı</dt>
-+    <dd class="col-sm-10">@Model.Name</dd>
-+    <dt class="col-sm-2">Tür</dt>
-+    <dd class="col-sm-10">@Model.Tür</dd>
-+    <dt class="col-sm-2">Irk</dt>
-+    <dd class="col-sm-10">@(Model.Irk ?? "-")</dd>
-+    <dt class="col-sm-2">Yaş</dt>
-+    <dd class="col-sm-10">@Model.Age</dd>
-+</dl>
-+
-+<form asp-action="Delete" method="post">
-+    <input type="hidden" asp-for="Id" />
-+    <button type="submit" class="btn btn-danger">Evet, Sil</button>
-+    <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
-+</form>
-diff --git a/Views/Pets/Edit.cshtml b/Views/Pets/Edit.cshtml
-new file mode 100644
-index 0000000..18163b3
---- /dev/null
-+++ b/Views/Pets/Edit.cshtml
-@@ -0,0 +1,47 @@
-+﻿@model WebProgVetKlinik.Models.Hayvan
-+
-+@{
-+    ViewData["Title"] = "Hayvan Düzenle";
-+}
-+
-+<h2>Evcil Hayvan Düzenle</h2>
-+<hr />
-+<div class="row">
-+    <div class="col-md-5">
-+        <form asp-action="Edit" method="post">
-+            <input type="hidden" asp-for="Id" />
-+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
-+
-+            <div class="mb-3">
-+                <label asp-for="Name" class="form-label"></label>
-+                <input asp-for="Name" class="form-control" autofocus />
-+                <span asp-validation-for="Name" class="text-danger"></span>
-+            </div>
-+
-+            <div class="mb-3">
-+                <label asp-for="Tür" class="form-label"></label>
-+                <input asp-for="Tür" class="form-control" />
-+                <span asp-validation-for="Tür" class="text-danger"></span>
-+            </div>
-+
-+            <div class="mb-3">
-+                <label asp-for="Irk" class="form-label"></label>
-+                <input asp-for="Irk" class="form-control" />
-+                <span asp-validation-for="Irk" class="text-danger"></span>
-+            </div>
-+
-+            <div class="mb-3">
-+                <label asp-for="Age" class="form-label"></label>
-+                <input asp-for="Age" type="number" min="0" max="50" class="form-control" />
-+                <span asp-validation-for="Age" class="text-danger"></span>
-+            </div>
-+
-+            <button type="submit" class="btn btn-primary">Güncelle</button>
-+            <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
-+        </form>
-+    </div>
-+</div>
-+
-+@section Scripts {
-+    <partial name="_ValidationScriptsPartial" />
-+}
-diff --git a/Views/Pets/Index.cshtml b/Views/Pets/Index.cshtml
-new file mode 100644
-index 0000000..a1d16df
---- /dev/null
-+++ b/Views/Pets/Index.cshtml
-@@ -0,0 +1,53 @@
-+﻿@model List<WebProgVetKlinik.Models.Hayvan>
-+
-+@{
-+    ViewData["Title"] = "Hayvanlarım";
-+}
-+
-+<div class="d-flex justify-content-between align-items-center mb-3">
-+    <h2>Evcil Hayvanlarım</h2>
-+    <a asp-action="Create" class="btn btn-primary">+ Yeni Hayvan Ekle</a>
-+</div>
-+
-+@if (TempData["Success"] != null)
-+{
-+    <div class="alert alert-success">@TempData["Success"]</div>
-+}
-+@if (TempData["Error"] != null)
-+{
-+    <div class="alert alert-danger">@TempData["Error"]</div>
-+}
-+
-+@if (!Model.Any())
-+{
-+    <div class="alert alert-info">Henüz kayıtlı evcil hayvanınız yok. Randevu alabilmek için önce hayvanınızı ekleyin.</div>
-+}
-+else
-+{
-+    <table class="table table-hover align-middle border">
-+        <thead class="table-light">
-+            <tr>
-+                <th>Adı</th>
-+                <th>Tür</th>
-+                <th>Irk</th>
-+                <th>Yaş</th>
-+                <th class="text-end">İşlemler</th>
-+            </tr>
-+        </thead>
-+        <tbody>
-+            @foreach (var item in Model)
-+            {
-+                <tr>
-+                    <td class="fw-semibold">@item.Name</td>
-+                    <td>@item.Tür</td>
-+                    <td>@(item.Irk ?? "-")</td>
-+                    <td>@item.Age</td>
-+                    <td class="text-end">
-+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
-+                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Sil</a>
-+                    </td>
-+                </tr>
-+            }
-+        </tbody>
-+    </table>
-+}
-diff --git a/Views/Randevu/Create.cshtml b/Views/Randevu/Create.cshtml
-new file mode 100644
-index 0000000..1e345f3
---- /dev/null
-+++ b/Views/Randevu/Create.cshtml
-@@ -0,0 +1,140 @@
-+﻿@model WebProgVetKlinik.Models.Randevu
-+
-+@{
-+    ViewData["Title"] = "Yeni Randevu Al";
-+}
-+
-+<h2>Yeni Randevu Al</h2>
-+<hr />
-+<div class="row">
-+    <div class="col-md-6">
-+        <form asp-action="Create" method="post">
-+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
-+
-+            <div class="mb-3">
-+                <label asp-for="HayvanId" class="form-label"></label>
-+                <select asp-for="HayvanId" class="form-select" asp-items="ViewBag.HayvanId" autofocus>
-+                    <option value="">-- Evcil Hayvan Seçiniz --</option>
-+                </select>
-+                <span asp-validation-for="HayvanId" class="text-danger"></span>
-+            </div>
-+
-+            <div class="mb-3">
-+                <label asp-for="ClinicId" class="form-label"></label>
-+                <select asp-for="ClinicId" id="clinicSelect" class="form-select" asp-items="ViewBag.ClinicId">
-+                    <option value="">-- Klinik Seçiniz --</option>
-+                </select>
-+                <span asp-validation-for="ClinicId" class="text-danger"></span>
-+            </div>
-+
-+            <div class="mb-3">
-+                <label asp-for="ServiceId" class="form-label"></label>
-+                <select asp-for="ServiceId" id="serviceSelect" class="form-select" asp-items="ViewBag.ServiceId">
-+                    <option value="">-- Önce Klinik Seçiniz --</option>
-+                </select>
-+                <span asp-validation-for="ServiceId" class="text-danger"></span>
-+            </div>
-+
-+            <div class="mb-3">
-+                <label asp-for="VeterinerId" class="form-label"></label>
-+                <select asp-for="VeterinerId" id="vetSelect" class="form-select" asp-items="ViewBag.VeterinerId">
-+                    <option value="">-- Önce Klinik Seçiniz --</option>
-+                </select>
-+                <span asp-validation-for="VeterinerId" class="text-danger"></span>
-+            </div>
-+
-+            <div class="row mb-3">
-+                <div class="col">
-+                    <label asp-for="RandevuDate" class="form-label"></label>
-+                    <input asp-for="RandevuDate" type="date" class="form-control" />
-+                    <span asp-validation-for="RandevuDate" class="text-danger"></span>
-+                </div>
-+                <div class="col">
-+                    <label asp-for="StartTime" class="form-label"></label>
-+                    <input asp-for="StartTime" type="time" class="form-control" />
-+                    <span asp-validation-for="StartTime" class="text-danger"></span>
-+                </div>
-+            </div>
-+
-+            <div class="mb-3">
-+                <label asp-for="Notlar" class="form-label"></label>
-+                <textarea asp-for="Notlar" class="form-control" rows="2" placeholder="Varsa şikayet veya not..."></textarea>
-+                <span asp-validation-for="Notlar" class="text-danger"></span>
-+            </div>
-+
-+            <button type="submit" class="btn btn-primary">Randevu Oluştur</button>
-+            <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
-+        </form>
-+    </div>
-+    <div class="col-md-5 offset-md-1 mt-4 mt-md-0">
-+        <div class="card shadow-sm">
-+            <div class="card-header bg-light fw-semibold">
-+                Veteriner Çalışma Saatleri
-+            </div>
-+            <div class="card-body" id="vetScheduleBox">
-+                <p class="text-muted mb-0">Çalışma saatlerini görmek için önce klinik ve veteriner hekim seçiniz.</p>
-+            </div>
-+        </div>
-+    </div>
-+
-+
-+
-+</div>
-+
-+@section Scripts {
-+    <partial name="_ValidationScriptsPartial" />
-+    <script>
-+        const clinicSelect = document.getElementById('clinicSelect');
-+        const serviceSelect = document.getElementById('serviceSelect');
-+        const vetSelect = document.getElementById('vetSelect');
-+        const scheduleBox = document.getElementById('vetScheduleBox');
-+
-+        clinicSelect.addEventListener('change', async function() {
-+            const clinicId = this.value;
-+
-+            serviceSelect.innerHTML = '<option value="">-- Hizmet Seçiniz --</option>';
-+            vetSelect.innerHTML = '<option value="">-- Veteriner Seçiniz --</option>';
-+            scheduleBox.innerHTML = '<p class="text-muted mb-0">Çalışma saatlerini görmek için veteriner hekim seçiniz.</p>';
-+
-+            if (!clinicId) return;
-+
-+            const response = await fetch(`/Randevu/GetClinicOptions?clinicId=${clinicId}`);
-+            const data = await response.json();
-+
-+            data.services.forEach(s => {
-+                serviceSelect.innerHTML += `<option value="${s.id}">${s.name}</option>`;
-+            });
-+            data.vets.forEach(v => {
-+                vetSelect.innerHTML += `<option value="${v.id}">${v.name}</option>`;
-+            });
-+        });
-+
-+        vetSelect.addEventListener('change', async function() {
-+            const vetId = this.value;
-+            if (!vetId) {
-+                scheduleBox.innerHTML = '<p class="text-muted mb-0">Çalışma saatlerini görmek için veteriner hekim seçiniz.</p>';
-+                return;
-+            }
-+
-+            scheduleBox.innerHTML = '<p class="text-muted mb-0">Yükleniyor...</p>';
-+            const response = await fetch(`/Randevu/GetVetAvailabilities?vetId=${vetId}`);
-+            const list = await response.json();
-+
-+            if (!list.length) {
-+                scheduleBox.innerHTML = '<div class="alert alert-warning mb-0">Bu veteriner hekim için henüz çalışma saati tanımlanmamış.</div>';
-+                return;
-+            }
-+
-+            let html = '<ul class="list-group list-group-flush">';
-+            list.forEach(item => {
-+                html += `<li class="list-group-item d-flex justify-content-between px-0">
-+                                    <span class="fw-semibold">${item.day}</span>
-+                                    <span>${item.start} - ${item.end}</span>
-+                                 </li>`;
-+            });
-+            html += '</ul>';
-+            scheduleBox.innerHTML = html;
-+        });
-+    </script>
-+
-+}
-diff --git a/Views/Randevu/Index.cshtml b/Views/Randevu/Index.cshtml
-new file mode 100644
-index 0000000..09c322d
---- /dev/null
-+++ b/Views/Randevu/Index.cshtml
-@@ -0,0 +1,110 @@
-+﻿@model List<WebProgVetKlinik.Models.Randevu>
-+@using WebProgVetKlinik.Models
-+
-+@{
-+    ViewData["Title"] = User.IsInRole("Admin") ? "Tüm Randevular" : "Randevularım";
-+}
-+
-+<div class="d-flex justify-content-between align-items-center mb-3">
-+    <h2>@ViewData["Title"]</h2>
-+    <a asp-action="Create" class="btn btn-primary">+ Yeni Randevu Al</a>
-+</div>
-+
-+@if (TempData["Success"] != null)
-+{
-+    <div class="alert alert-success">@TempData["Success"]</div>
-+}
-+@if (TempData["Error"] != null)
-+{
-+    <div class="alert alert-danger">@TempData["Error"]</div>
-+}
-+
-+@if (!Model.Any())
-+{
-+    <div class="alert alert-info">Henüz randevu kaydı bulunmuyor.</div>
-+}
-+else
-+{
-+    <table class="table table-hover align-middle border">
-+        <thead class="table-light">
-+            <tr>
-+                @if (User.IsInRole("Admin"))
-+                {
-+                    <th>Kullanıcı</th>
-+                }
-+                <th>Tarih & Saat</th>
-+                <th>Hayvan</th>
-+                <th>Klinik / Hizmet</th>
-+                <th>Veteriner</th>
-+                <th>Durum</th>
-+                <th class="text-end">İşlemler</th>
-+            </tr>
-+        </thead>
-+        <tbody>
-+            @foreach (var item in Model)
-+            {
-+                var badgeClass = item.Status switch
-+                {
-+                    RandevuDurum.Pending => "bg-warning text-dark",
-+                    RandevuDurum.Approved => "bg-success",
-+                    RandevuDurum.Cancelled => "bg-danger",
-+                    RandevuDurum.Completed => "bg-secondary",
-+                    _ => "bg-light text-dark"
-+                };
-+
-+                var statusText = item.Status switch
-+                {
-+                    RandevuDurum.Pending => "Bekliyor",
-+                    RandevuDurum.Approved => "Onaylandı",
-+                    RandevuDurum.Cancelled => "İptal Edildi",
-+                    RandevuDurum.Completed => "Tamamlandı",
-+                    _ => item.Status.ToString()
-+                };
-+
-+                <tr>
-+                    @if (User.IsInRole("Admin"))
-+                    {
-+                        <td>@item.User?.Email</td>
-+                    }
-+                    <td>
-+                        <strong>@item.RandevuDate.ToString("dd.MM.yyyy")</strong><br />
-+                        <small class="text-muted">@item.StartTime.ToString("HH:mm") - @item.EndTime.ToString("HH:mm")</small>
-+                    </td>
-+                    <td>@item.Hayvan?.Name (@item.Hayvan?.Tür)</td>
-+                    <td>
-+                        @item.Clinic?.Name<br />
-+                        <small class="text-muted">@item.Service?.Name</small>
-+                    </td>
-+                    <td>@item.Veteriner?.FullName</td>
-+                    <td><span class="badge @badgeClass">@statusText</span></td>
-+                    <td class="text-end">
-+                        @if (User.IsInRole("Admin") && item.Status == RandevuDurum.Pending)
-+                        {
-+                            <form asp-action="ChangeStatus" method="post" class="d-inline">
-+                                <input type="hidden" name="id" value="@item.Id" />
-+                                <input type="hidden" name="status" value="@((int)RandevuDurum.Approved)" />
-+                                <button type="submit" class="btn btn-sm btn-outline-success">Onayla</button>
-+                            </form>
-+                        }
-+                        @if (User.IsInRole("Admin") && item.Status == RandevuDurum.Approved)
-+                        {
-+                            <form asp-action="ChangeStatus" method="post" class="d-inline">
-+                                <input type="hidden" name="id" value="@item.Id" />
-+                                <input type="hidden" name="status" value="@((int)RandevuDurum.Completed)" />
-+                                <button type="submit" class="btn btn-sm btn-outline-secondary">Tamamla</button>
-+                            </form>
-+                        }
-+                        @if (item.Status == RandevuDurum.Pending || item.Status == RandevuDurum.Approved)
-+                        {
-+                            <form asp-action="ChangeStatus" method="post" class="d-inline">
-+                                <input type="hidden" name="id" value="@item.Id" />
-+                                <input type="hidden" name="status" value="@((int)RandevuDurum.Cancelled)" />
-+                                <button type="submit" class="btn btn-sm btn-outline-danger">İptal Et</button>
-+                            </form>
-+                        }
-+                    </td>
-+                </tr>
-+            }
-+        </tbody>
-+    </table>
-+}
-diff --git a/Views/Shared/_Layout.cshtml b/Views/Shared/_Layout.cshtml
-index a1851a4..64a7488 100644
---- a/Views/Shared/_Layout.cshtml
-+++ b/Views/Shared/_Layout.cshtml
-@@ -41,6 +41,20 @@
-                             </li>
-                         }
- 
-+                        @if (User.Identity != null && User.Identity.IsAuthenticated)
-+                        {
-+                            <li class="nav-item">
-+                                <a class="nav-link text-dark" asp-controller="Pets" asp-action="Index">Hayvanlarım</a>
-+                            </li>
-+                            <li class="nav-item">
-+                                <a class="nav-link text-dark" asp-controller="Randevu" asp-action="Index">
-+                                    @(User.IsInRole("Admin") ? "Randevular" : "Randevularım")
-+                                </a>
-+                            </li>
-+                        }
-+
-+
-+
-                     </ul>
-                     <partial name="_LoginPartial" />
-                 </div>
+ </Project>

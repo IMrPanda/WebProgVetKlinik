@@ -25,6 +25,9 @@ builder.Services.AddScoped<IServiceService, ServiceCatalogService>();
 builder.Services.AddScoped<IVeterinerService, VeterinerService>();
 builder.Services.AddScoped<IPetService, PetService>();
 builder.Services.AddScoped<IRandevuService, RandevuService>();
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithToolsFromAssembly();
 
 
 
@@ -48,12 +51,14 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 
-
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 app.MapRazorPages();
+
+app.MapMcp("/mcp");
+
 
 
 // roller 
