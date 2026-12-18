@@ -1,9 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using WebProgVetKlinik.Models;
 using WebProgVetKlinik.Services;
 
 namespace WebProgVetKlinik.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class ClinicsController : Controller
     {
         private readonly IClinicService _clinicService;
