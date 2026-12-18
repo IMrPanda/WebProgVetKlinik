@@ -10,6 +10,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<IClinicService, ClinicService>();
 builder.Services.AddScoped<IServiceService, ServiceCatalogService>();
+builder.Services.AddScoped<IVeterinerService, VeterinerService>();
+
 
 var app = builder.Build();
 

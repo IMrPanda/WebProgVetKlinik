@@ -80,6 +80,64 @@ namespace WebProgVetKlinik.Migrations
                     b.ToTable("Services");
                 });
 
+            modelBuilder.Entity("WebProgVetKlinik.Models.Veteriner", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ClinicId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Specialization")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicId");
+
+                    b.ToTable("Veterinarians");
+                });
+
+            modelBuilder.Entity("WebProgVetKlinik.Models.VeterinerMüsait", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("TEXT");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("VeterinerId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VeterinerId");
+
+                    b.ToTable("VeterinerMüsaitler");
+                });
+
             modelBuilder.Entity("WebProgVetKlinik.Models.Service", b =>
                 {
                     b.HasOne("WebProgVetKlinik.Models.Clinic", "Clinic")
@@ -91,9 +149,38 @@ namespace WebProgVetKlinik.Migrations
                     b.Navigation("Clinic");
                 });
 
+            modelBuilder.Entity("WebProgVetKlinik.Models.Veteriner", b =>
+                {
+                    b.HasOne("WebProgVetKlinik.Models.Clinic", "Clinic")
+                        .WithMany("Veteriners")
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Clinic");
+                });
+
+            modelBuilder.Entity("WebProgVetKlinik.Models.VeterinerMüsait", b =>
+                {
+                    b.HasOne("WebProgVetKlinik.Models.Veteriner", "Veteriner")
+                        .WithMany("Availabilities")
+                        .HasForeignKey("VeterinerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Veteriner");
+                });
+
             modelBuilder.Entity("WebProgVetKlinik.Models.Clinic", b =>
                 {
                     b.Navigation("Services");
+
+                    b.Navigation("Veteriners");
+                });
+
+            modelBuilder.Entity("WebProgVetKlinik.Models.Veteriner", b =>
+                {
+                    b.Navigation("Availabilities");
                 });
 #pragma warning restore 612, 618
         }

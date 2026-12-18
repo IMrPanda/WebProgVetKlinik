@@ -29,8 +29,10 @@ namespace WebProgVetKlinik.Models
         [Display(Name = "Kapanış Saati")]
         public TimeOnly EndingTime { get; set; } = new TimeOnly(18, 0);
 
-        // 1 Kliniğin birden fazla Hizmeti olabilir
+        // kliniğin birden fazla Hizmeti olabilir
         public ICollection<Service> Services { get; set; } = new List<Service>();
+        // kliniğin birden fazla Veterineri olabilir
+        public ICollection<Veteriner> Veteriners { get; set; } = new List<Veteriner>();
     }
 }
 

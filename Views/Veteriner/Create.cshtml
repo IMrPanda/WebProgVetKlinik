@@ -1,0 +1,48 @@
+﻿@model WebProgVetKlinik.Models.Veteriner
+
+@{
+    ViewData["Title"] = "Yeni Veteriner Ekle";
+}
+
+<h2>Yeni Veteriner Ekle</h2>
+<hr />
+<div class="row">
+    <div class="col-md-5">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+            <div class="mb-3">
+                <label asp-for="ClinicId" class="form-label"></label>
+                <select asp-for="ClinicId" class="form-select" asp-items="ViewBag.ClinicId" autofocus>
+                    <option value="">-- Klinik Seçiniz --</option>
+                </select>
+                <span asp-validation-for="ClinicId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="FullName" class="form-label"></label>
+                <input asp-for="FullName" class="form-control" />
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Specialization" class="form-label"></label>
+                <input asp-for="Specialization" class="form-control" placeholder="Örn: Cerrahi, Dahiliye, Aşı" />
+                <span asp-validation-for="Specialization" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Phone" class="form-label"></label>
+                <input asp-for="Phone" class="form-control" />
+                <span asp-validation-for="Phone" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
