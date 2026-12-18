@@ -135,6 +135,10 @@
             html += '</ul>';
             scheduleBox.innerHTML = html;
         });
+
+        if (vetSelect && vetSelect.value) {
+            vetSelect.dispatchEvent(new Event('change'));
+        }
     </script>
 
 }

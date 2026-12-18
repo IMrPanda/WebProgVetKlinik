@@ -89,9 +89,14 @@ namespace WebProgVetKlinik.Services
             if (service == null)
                 return ServiceCevap.Fail("Hizmet bulunamadı.");
 
+            var hasAppointments = await _context.Randevular.AnyAsync(r => r.ServiceId == id);
+            if (hasAppointments)
+                return ServiceCevap.Fail("Bu hizmete bağlı randevular bulunduğu için silinemez.");
+
             _context.Services.Remove(service);
             await _context.SaveChangesAsync();
             return ServiceCevap.Ok();
         }
+
     }
 }
