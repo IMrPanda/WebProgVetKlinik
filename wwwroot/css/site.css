@@ -1,31 +1,112 @@
 html {
-  font-size: 14px;
-}
-
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+    font-size: 15px;
+    min-height: 100%;
 }
 
 body {
-  margin-bottom: 60px;
+    background: radial-gradient(circle at 12% 18%, rgba(120, 235, 165, 0.45) 0%, transparent 40%), radial-gradient(circle at 88% 15%, rgba(0, 198, 255, 0.45) 0%, transparent 45%), radial-gradient(circle at 75% 85%, rgba(56, 239, 125, 0.35) 0%, transparent 45%), linear-gradient(160deg, #dff6ff 0%, #e6fff5 50%, #cdeeff 100%);
+    background-attachment: fixed;
+    color: #0f3547;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+/* navbar */
+.aero-navbar {
+    background: linear-gradient(180deg, rgba(16, 178, 224, 0.92) 0%, rgba(0, 136, 178, 0.94) 50%, rgba(0, 115, 153, 0.96) 51%, rgba(17, 168, 138, 0.95) 100%);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+    box-shadow: 0 4px 18px rgba(0, 120, 160, 0.25);
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+    .aero-navbar .nav-link,
+    .aero-navbar .navbar-brand {
+        color: #ffffff !important;
+        text-shadow: 0 1px 2px rgba(0, 50, 70, 0.35);
+        font-weight: 500;
+    }
+
+        .aero-navbar .nav-link:hover {
+            color: #d7ffec !important;
+        }
+
+/* kartlar */
+.aero-glass,
+.card {
+    background: rgba(255, 255, 255, 0.78) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.85) !important;
+    border-radius: 1.15rem !important;
+    box-shadow: 0 8px 26px rgba(0, 125, 165, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+    .card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 30px rgba(0, 140, 160, 0.18);
+    }
+
+/* butonlar */
+.btn-primary {
+    background: linear-gradient(180deg, #4be1ec 0%, #00b4db 49%, #0092b8 50%, #00a896 100%);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    border-radius: 50px;
+    color: #ffffff;
+    font-weight: 600;
+    text-shadow: 0 1px 2px rgba(0, 60, 80, 0.3);
+    box-shadow: 0 4px 12px rgba(0, 168, 150, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+    .btn-primary:hover {
+        background: linear-gradient(180deg, #63ecf5 0%, #00c4eb 49%, #00a1cc 50%, #02c39a 100%);
+        border-color: #ffffff;
+    }
+
+.btn-success {
+    background: linear-gradient(180deg, #6ef2a8 0%, #24c973 49%, #16ad5f 50%, #11998e 100%);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 50px;
+    font-weight: 600;
+}
+
+/* Admin ve Liste Tabloları */
+.table {
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(8px);
+    border-radius: 0.9rem;
+    overflow: hidden;
+    box-shadow: 0 6px 20px rgba(0, 110, 145, 0.08);
+    border-color: rgba(0, 150, 180, 0.15) !important;
+}
+
+    .table thead th {
+        background: linear-gradient(180deg, #e6f9ff 0%, #d2f3f0 100%);
+        color: #0b4a5e;
+        border-bottom: 1px solid rgba(0, 140, 170, 0.2);
+    }
+
+/* Form */
+.form-control, .form-select {
+    background-color: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(0, 155, 190, 0.28);
+    border-radius: 0.65rem;
+}
+
+    .form-control:focus, .form-select:focus {
+        border-color: #00b4db;
+        box-shadow: 0 0 0 0.22rem rgba(0, 180, 219, 0.22);
+    }
+
+/* kodun içinde silmek yerine burdan gizledim  */
+#forgot-password,
+#resend-confirmation {
+    display: none !important;
+}
+
+/* fotolar */
+.aero-pet-img {
+    height: 210px;
+    object-fit: cover;
+    border-top-left-radius: 1.15rem;
+    border-top-right-radius: 1.15rem;
 }

@@ -1,8 +1,102 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Ana Sayfa";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="aero-glass p-4 p-md-5 mb-5">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <span class="badge rounded-pill px-3 py-2 mb-3" style="background: linear-gradient(90deg, #00b4db, #38ef7d); font-size: 0.85rem;">
+                <i class="bi bi-sparkles me-1"></i> Sevgi Dolu & Modern Veteriner Bakımı
+            </span>
+            <h1 class="display-5 fw-bold mb-3" style="color: #084c61;">
+                Hoş Geldiniz! Minik Dostunuza Kendi Evladımız Gibi Bakıyoruz.
+            </h1>
+            <p class="fs-5 text-muted mb-4">
+                Patili dostlarınızın sağlığı bizim için her şeyden değerli. Uzman veteriner hekimlerimiz, modern kliniklerimiz ve akıllı randevu sistemimizle her an yanınızdayız.
+            </p>
+            <div class="d-flex flex-wrap gap-3">
+                @if (User.Identity != null && User.Identity.IsAuthenticated)
+                {
+                    <a asp-controller="Randevu" asp-action="Create" class="btn btn-primary btn-lg px-4">
+                        <i class="bi bi-calendar2-heart me-2"></i>Hemen Randevu Al
+                    </a>
+                    @if (!User.IsInRole("Admin") && !User.IsInRole("Veteriner"))
+                    {
+                        <a asp-controller="Pets" asp-action="Index" class="btn btn-success btn-lg px-4">
+                            <i class="bi bi-hearts me-2"></i>Hayvanlarım
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Randevu" asp-action="Index" class="btn btn-success btn-lg px-4">
+                            <i class="bi bi-list-check me-2"></i>Randevuları Yönet
+                        </a>
+                    }
+                }
+                else
+                {
+                    <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-primary btn-lg px-4">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Giriş Yap
+                    </a>
+                    <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-success btn-lg px-4">
+                        <i class="bi bi-person-plus me-2"></i>Ücretsiz Kayıt Ol
+                    </a>
+                }
+            </div>
+        </div>
+        <div class="col-lg-5 text-center">
+            <img src="https://images.unsplash.com/photo-1628009368231-7bb7cfcb0def?auto=format&fit=crop&w=900&q=80"
+                 alt="Mutlu evcil hayvan ve veteriner bakımı"
+                 class="img-fluid rounded-4 shadow"
+                 style="border: 4px solid rgba(255,255,255,0.9); max-height: 340px; width: 100%; object-fit: cover;" />
+        </div>
+    </div>
+</div>
+
+<!-- Fotoğraflı Hizmet & Güven Kartları -->
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <img src="https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=700&q=80"
+                 class="aero-pet-img" alt="Sevgi dolu muayene" />
+            <div class="card-body p-4">
+                <h5 class="card-title fw-bold" style="color: #0b5d75;">
+                    <i class="bi bi-shield-check text-success me-1"></i> Şefkatli Muayene & Aşı
+                </h5>
+                <p class="card-text text-muted mb-0">
+                    Stres olmadan, oyun ve sevgiyle rutin kontrollerini ve aşı takvimlerini güvenle takip ediyoruz.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card h-100">
+            <img src="https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=700&q=80"
+                 class="aero-pet-img" alt="Uzman veteriner hekimler" />
+            <div class="card-body p-4">
+                <h5 class="card-title fw-bold" style="color: #0b5d75;">
+                    <i class="bi bi-person-hearts text-info me-1"></i> Uzman Hekim Kadrosu
+                </h5>
+                <p class="card-text text-muted mb-0">
+                    Alanında uzman hekimlerimizin güncel çalışma saatlerini anlık görüp dilediğiniz saati seçebilirsiniz.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card h-100">
+            <img src="https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=700&q=80"
+                 class="aero-pet-img" alt="Kolay randevu sistemi" />
+            <div class="card-body p-4">
+                <h5 class="card-title fw-bold" style="color: #0b5d75;">
+                    <i class="bi bi-clock-history text-primary me-1"></i> Çakışmasız Akıllı Randevu
+                </h5>
+                <p class="card-text text-muted mb-0">
+                    Sıra beklemeden saniyeler içinde randevunuzu oluşturun, onay durumunu canlı olarak takip edin.
+                </p>
+            </div>
+        </div>
+    </div>
 </div>
