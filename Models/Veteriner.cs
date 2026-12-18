@@ -1,10 +1,14 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.AspNetCore.Identity;
+using System.ComponentModel.DataAnnotations;
 
 namespace WebProgVetKlinik.Models
 {
     public class Veteriner
     {
         public int Id { get; set; }
+        public string? UserId { get; set; }
+        public IdentityUser? User { get; set; }
+
 
         [Required(ErrorMessage = "Ad Soyad zorunludur.")]
         [StringLength(100, ErrorMessage = "Ad Soyad en fazla 100 karakter olabilir.")]
@@ -26,8 +30,6 @@ namespace WebProgVetKlinik.Models
         [Display(Name = "Klinik")]
         public int ClinicId { get; set; }
         public Clinic? Clinic { get; set; }
-
-        public string? UserId { get; set; }
 
         // müsait olduğu gün ve saat aralıkları
         public ICollection<VeterinerMüsait> Availabilities { get; set; } = new List<VeterinerMüsait>();

@@ -39,6 +39,10 @@
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-controller="Veteriner" asp-action="Index">Veterinerler</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="AdminUsers" asp-action="Index">Kullanıcılar</a>
+                            </li>
+
                         }
 
                         @if (User.Identity != null && User.Identity.IsAuthenticated)
@@ -48,7 +52,7 @@
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-controller="Randevu" asp-action="Index">
-                                    @(User.IsInRole("Admin") ? "Randevular" : "Randevularım")
+                                    @((User.IsInRole("Admin") || User.IsInRole("Veteriner")) ? "Randevular" : "Randevularım")
                                 </a>
                             </li>
                         }

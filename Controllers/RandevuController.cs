@@ -35,13 +35,18 @@ namespace WebProgVetKlinik.Controllers
         // GET: Randevu
         public async Task<IActionResult> Index()
         {
-            var isAdmin = User.IsInRole("Admin");
-            var list = isAdmin
-                ? await _randevuService.GetAllAsync()
-                : await _randevuService.GetByUserIdAsync(CurrentUserId);
+            List<Randevu> list;
+
+            if (User.IsInRole("Admin"))
+                list = await _randevuService.GetAllAsync();
+            else if (User.IsInRole("Veteriner"))
+                list = await _randevuService.GetByVetUserIdAsync(CurrentUserId);
+            else
+                list = await _randevuService.GetByUserIdAsync(CurrentUserId);
 
             return View(list);
         }
+
 
         // GET: Create
         public async Task<IActionResult> Create()
@@ -78,7 +83,14 @@ namespace WebProgVetKlinik.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ChangeStatus(int id, RandevuDurum status)
         {
-            var result = await _randevuService.UpdateStatusAsync(id, status, CurrentUserId, User.IsInRole("Admin"));
+            var result = await _randevuService.UpdateStatusAsync(
+                    id,
+                    status,
+                    CurrentUserId,
+                    User.IsInRole("Admin"),
+                    User.IsInRole("Veteriner"));
+
+
             if (!result.Success)
                 TempData["Error"] = result.ErrorMessage;
             else

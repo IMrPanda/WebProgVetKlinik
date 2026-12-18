@@ -1,0 +1,56 @@
+﻿@model List<WebProgVetKlinik.Controllers.UserVetRowVm>
+@using WebProgVetKlinik.Models
+
+@{
+    ViewData["Title"] = "Kullanıcı ve Hekim Atama";
+    var vets = ViewBag.Veterinerler as List<Veteriner> ?? new List<Veteriner>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Kullanıcı & Veteriner Atama</h2>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<table class="table table-hover align-middle border">
+    <thead class="table-light">
+        <tr>
+            <th>E-posta</th>
+            <th>Roller</th>
+            <th>Bağlı Hekim</th>
+            <th>Hekim Ata / Değiştir</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td class="fw-semibold">@item.Email</td>
+                <td><span class="badge bg-secondary">@(string.IsNullOrEmpty(item.Roles) ? "User" : item.Roles)</span></td>
+                <td>@(item.LinkedVeterinerName ?? "-")</td>
+                <td>
+                    <form asp-action="AssignVeteriner" method="post" class="d-flex gap-2">
+                        <input type="hidden" name="userId" value="@item.UserId" />
+                        <select name="veterinerId" class="form-select form-select-sm" style="max-width: 260px;">
+                            <option value="">-- Atama Yok (Normal Üye) --</option>
+                            @foreach (var v in vets)
+                            {
+                                <option value="@v.Id" selected="@(item.LinkedVeterinerId == v.Id)">
+                                    @v.FullName (@v.Clinic?.Name)
+                                </option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-primary">Kaydet</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

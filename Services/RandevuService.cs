@@ -39,6 +39,21 @@ namespace WebProgVetKlinik.Services
                 .ToListAsync();
         }
 
+        public async Task<List<Randevu>> GetByVetUserIdAsync(string vetUserId)
+        {
+            return await _context.Randevular
+                .Include(r => r.User)
+                .Include(r => r.Hayvan)
+                .Include(r => r.Clinic)
+                .Include(r => r.Service)
+                .Include(r => r.Veteriner)
+                .Where(r => r.Veteriner != null && r.Veteriner.UserId == vetUserId)
+                .OrderByDescending(r => r.RandevuDate)
+                .ThenByDescending(r => r.StartTime)
+                .ToListAsync();
+        }
+
+
         public async Task<ServiceCevap> CreateAsync(Randevu randevu, string userId)
         {
             // geçmiş tarih kontrolü
@@ -104,14 +119,25 @@ namespace WebProgVetKlinik.Services
             return ServiceCevap.Ok();
         }
 
-        public async Task<ServiceCevap> UpdateStatusAsync(int id, RandevuDurum newStatus, string userId, bool isAdmin)
+        public async Task<ServiceCevap> UpdateStatusAsync(int id, RandevuDurum newStatus, string userId, bool isAdmin, bool isVet)
         {
-            var randevu = await _context.Randevular.FindAsync(id);
+            var randevu = await _context.Randevular
+                .Include(r => r.Veteriner)
+                .FirstOrDefaultAsync(r => r.Id == id);
+
             if (randevu == null)
                 return ServiceCevap.Fail("Randevu bulunamadı.");
 
-            // Admin değilse sadece kendi randevusunu iptal edebilir
-            if (!isAdmin)
+            if (isAdmin)
+            {
+                //  her randevuyu yönetebilir
+            }
+            else if (isVet)
+            {
+                if (randevu.Veteriner?.UserId != userId)
+                    return ServiceCevap.Fail("Sadece size ait randevular üzerinde işlem yapabilirsiniz.");
+            }
+            else
             {
                 if (randevu.UserId != userId)
                     return ServiceCevap.Fail("Bu randevu üzerinde işlem yapma yetkiniz yok.");
@@ -124,5 +150,6 @@ namespace WebProgVetKlinik.Services
             await _context.SaveChangesAsync();
             return ServiceCevap.Ok();
         }
+
     }
 }

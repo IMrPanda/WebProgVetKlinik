@@ -2,7 +2,8 @@
 @using WebProgVetKlinik.Models
 
 @{
-    ViewData["Title"] = User.IsInRole("Admin") ? "Tüm Randevular" : "Randevularım";
+    var canManage = User.IsInRole("Admin") || User.IsInRole("Veteriner");
+    ViewData["Title"] = canManage ? "Tüm Randevular" : "Randevularım";
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -28,7 +29,7 @@ else
     <table class="table table-hover align-middle border">
         <thead class="table-light">
             <tr>
-                @if (User.IsInRole("Admin"))
+                @if (canManage)
                 {
                     <th>Kullanıcı</th>
                 }
@@ -62,7 +63,7 @@ else
                 };
 
                 <tr>
-                    @if (User.IsInRole("Admin"))
+                    @if (canManage)
                     {
                         <td>@item.User?.Email</td>
                     }
@@ -78,7 +79,7 @@ else
                     <td>@item.Veteriner?.FullName</td>
                     <td><span class="badge @badgeClass">@statusText</span></td>
                     <td class="text-end">
-                        @if (User.IsInRole("Admin") && item.Status == RandevuDurum.Pending)
+                        @if (canManage && item.Status == RandevuDurum.Pending)
                         {
                             <form asp-action="ChangeStatus" method="post" class="d-inline">
                                 <input type="hidden" name="id" value="@item.Id" />
@@ -86,7 +87,7 @@ else
                                 <button type="submit" class="btn btn-sm btn-outline-success">Onayla</button>
                             </form>
                         }
-                        @if (User.IsInRole("Admin") && item.Status == RandevuDurum.Approved)
+                        @if (canManage && item.Status == RandevuDurum.Approved)
                         {
                             <form asp-action="ChangeStatus" method="post" class="d-inline">
                                 <input type="hidden" name="id" value="@item.Id" />

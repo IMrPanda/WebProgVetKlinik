@@ -396,6 +396,8 @@ namespace WebProgVetKlinik.Migrations
 
                     b.HasIndex("ClinicId");
 
+                    b.HasIndex("UserId");
+
                     b.ToTable("Veterinerler");
                 });
 
@@ -548,7 +550,13 @@ namespace WebProgVetKlinik.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId");
+
                     b.Navigation("Clinic");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("WebProgVetKlinik.Models.VeterinerMüsait", b =>
