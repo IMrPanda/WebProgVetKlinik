@@ -245,6 +245,96 @@ namespace WebProgVetKlinik.Migrations
                     b.ToTable("Clinics");
                 });
 
+            modelBuilder.Entity("WebProgVetKlinik.Models.Hayvan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Age")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Irk")
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Tür")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Hayvanlar");
+                });
+
+            modelBuilder.Entity("WebProgVetKlinik.Models.Randevu", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ClinicId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("HayvanId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Notlar")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("RandevuDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ServiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("VeterinerId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicId");
+
+                    b.HasIndex("HayvanId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("VeterinerId");
+
+                    b.ToTable("Randevular");
+                });
+
             modelBuilder.Entity("WebProgVetKlinik.Models.Service", b =>
                 {
                     b.Property<int>("Id")
@@ -306,7 +396,7 @@ namespace WebProgVetKlinik.Migrations
 
                     b.HasIndex("ClinicId");
 
-                    b.ToTable("Veterinarians");
+                    b.ToTable("Veterinerler");
                 });
 
             modelBuilder.Entity("WebProgVetKlinik.Models.VeterinerMüsait", b =>
@@ -383,6 +473,60 @@ namespace WebProgVetKlinik.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("WebProgVetKlinik.Models.Hayvan", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("WebProgVetKlinik.Models.Randevu", b =>
+                {
+                    b.HasOne("WebProgVetKlinik.Models.Clinic", "Clinic")
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WebProgVetKlinik.Models.Hayvan", "Hayvan")
+                        .WithMany()
+                        .HasForeignKey("HayvanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WebProgVetKlinik.Models.Service", "Service")
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WebProgVetKlinik.Models.Veteriner", "Veteriner")
+                        .WithMany()
+                        .HasForeignKey("VeterinerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Clinic");
+
+                    b.Navigation("Hayvan");
+
+                    b.Navigation("Service");
+
+                    b.Navigation("User");
+
+                    b.Navigation("Veteriner");
                 });
 
             modelBuilder.Entity("WebProgVetKlinik.Models.Service", b =>

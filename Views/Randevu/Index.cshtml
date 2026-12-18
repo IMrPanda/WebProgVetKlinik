@@ -1,0 +1,110 @@
+﻿@model List<WebProgVetKlinik.Models.Randevu>
+@using WebProgVetKlinik.Models
+
+@{
+    ViewData["Title"] = User.IsInRole("Admin") ? "Tüm Randevular" : "Randevularım";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>@ViewData["Title"]</h2>
+    <a asp-action="Create" class="btn btn-primary">+ Yeni Randevu Al</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz randevu kaydı bulunmuyor.</div>
+}
+else
+{
+    <table class="table table-hover align-middle border">
+        <thead class="table-light">
+            <tr>
+                @if (User.IsInRole("Admin"))
+                {
+                    <th>Kullanıcı</th>
+                }
+                <th>Tarih & Saat</th>
+                <th>Hayvan</th>
+                <th>Klinik / Hizmet</th>
+                <th>Veteriner</th>
+                <th>Durum</th>
+                <th class="text-end">İşlemler</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                var badgeClass = item.Status switch
+                {
+                    RandevuDurum.Pending => "bg-warning text-dark",
+                    RandevuDurum.Approved => "bg-success",
+                    RandevuDurum.Cancelled => "bg-danger",
+                    RandevuDurum.Completed => "bg-secondary",
+                    _ => "bg-light text-dark"
+                };
+
+                var statusText = item.Status switch
+                {
+                    RandevuDurum.Pending => "Bekliyor",
+                    RandevuDurum.Approved => "Onaylandı",
+                    RandevuDurum.Cancelled => "İptal Edildi",
+                    RandevuDurum.Completed => "Tamamlandı",
+                    _ => item.Status.ToString()
+                };
+
+                <tr>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <td>@item.User?.Email</td>
+                    }
+                    <td>
+                        <strong>@item.RandevuDate.ToString("dd.MM.yyyy")</strong><br />
+                        <small class="text-muted">@item.StartTime.ToString("HH:mm") - @item.EndTime.ToString("HH:mm")</small>
+                    </td>
+                    <td>@item.Hayvan?.Name (@item.Hayvan?.Tür)</td>
+                    <td>
+                        @item.Clinic?.Name<br />
+                        <small class="text-muted">@item.Service?.Name</small>
+                    </td>
+                    <td>@item.Veteriner?.FullName</td>
+                    <td><span class="badge @badgeClass">@statusText</span></td>
+                    <td class="text-end">
+                        @if (User.IsInRole("Admin") && item.Status == RandevuDurum.Pending)
+                        {
+                            <form asp-action="ChangeStatus" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@item.Id" />
+                                <input type="hidden" name="status" value="@((int)RandevuDurum.Approved)" />
+                                <button type="submit" class="btn btn-sm btn-outline-success">Onayla</button>
+                            </form>
+                        }
+                        @if (User.IsInRole("Admin") && item.Status == RandevuDurum.Approved)
+                        {
+                            <form asp-action="ChangeStatus" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@item.Id" />
+                                <input type="hidden" name="status" value="@((int)RandevuDurum.Completed)" />
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">Tamamla</button>
+                            </form>
+                        }
+                        @if (item.Status == RandevuDurum.Pending || item.Status == RandevuDurum.Approved)
+                        {
+                            <form asp-action="ChangeStatus" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@item.Id" />
+                                <input type="hidden" name="status" value="@((int)RandevuDurum.Cancelled)" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">İptal Et</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

@@ -15,7 +15,7 @@ namespace WebProgVetKlinik.Services
 
         public async Task<List<Veteriner>> GetAllAsync(int? clinicId = null)
         {
-            var query = _context.Veterinarians
+            var query = _context.Veterinerler
                 .Include(v => v.Clinic)
                 .Include(v => v.Availabilities)
                 .AsQueryable();
@@ -31,7 +31,7 @@ namespace WebProgVetKlinik.Services
 
         public async Task<Veteriner?> GetByIdAsync(int id)
         {
-            return await _context.Veterinarians
+            return await _context.Veterinerler
                 .Include(v => v.Clinic)
                 .Include(v => v.Availabilities.OrderBy(a => a.DayOfWeek).ThenBy(a => a.StartTime))
                 .FirstOrDefaultAsync(v => v.Id == id);
@@ -46,14 +46,14 @@ namespace WebProgVetKlinik.Services
             vet.FullName = vet.FullName.Trim();
             vet.Specialization = vet.Specialization.Trim();
 
-            _context.Veterinarians.Add(vet);
+            _context.Veterinerler.Add(vet);
             await _context.SaveChangesAsync();
             return ServiceCevap.Ok();
         }
 
         public async Task<ServiceCevap> UpdateAsync(Veteriner vet)
         {
-            var existing = await _context.Veterinarians.FindAsync(vet.Id);
+            var existing = await _context.Veterinerler.FindAsync(vet.Id);
             if (existing == null)
                 return ServiceCevap.Fail("Veteriner hekim bulunamadı.");
 
@@ -72,11 +72,11 @@ namespace WebProgVetKlinik.Services
 
         public async Task<ServiceCevap> DeleteAsync(int id)
         {
-            var vet = await _context.Veterinarians.FindAsync(id);
+            var vet = await _context.Veterinerler.FindAsync(id);
             if (vet == null)
                 return ServiceCevap.Fail("Veteriner hekim bulunamadı.");
 
-            _context.Veterinarians.Remove(vet);
+            _context.Veterinerler.Remove(vet);
             await _context.SaveChangesAsync();
             return ServiceCevap.Ok();
         }
@@ -86,7 +86,7 @@ namespace WebProgVetKlinik.Services
             if (availability.EndTime <= availability.StartTime)
                 return ServiceCevap.Fail("Bitiş saati, başlangıç saatinden sonra olmalıdır.");
 
-            var vet = await _context.Veterinarians
+            var vet = await _context.Veterinerler
                 .Include(v => v.Clinic)
                 .Include(v => v.Availabilities)
                 .FirstOrDefaultAsync(v => v.Id == availability.VeterinerId);

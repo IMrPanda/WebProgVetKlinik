@@ -1,0 +1,46 @@
+﻿@model WebProgVetKlinik.Models.Hayvan
+
+@{
+    ViewData["Title"] = "Yeni Hayvan Ekle";
+}
+
+<h2>Yeni Evcil Hayvan Ekle</h2>
+<hr />
+<div class="row">
+    <div class="col-md-5">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" autofocus />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Tür" class="form-label"></label>
+                <input asp-for="Tür" class="form-control" placeholder="Örn: Kedi, Köpek, Kuş" />
+                <span asp-validation-for="Tür" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Irk" class="form-label"></label>
+                <input asp-for="Irk" class="form-control" placeholder="Örn: Tekir, Golden Retriever" />
+                <span asp-validation-for="Irk" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Age" class="form-label"></label>
+                <input asp-for="Age" type="number" min="0" max="50" class="form-control" />
+                <span asp-validation-for="Age" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

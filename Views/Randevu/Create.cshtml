@@ -1,0 +1,140 @@
+﻿@model WebProgVetKlinik.Models.Randevu
+
+@{
+    ViewData["Title"] = "Yeni Randevu Al";
+}
+
+<h2>Yeni Randevu Al</h2>
+<hr />
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+            <div class="mb-3">
+                <label asp-for="HayvanId" class="form-label"></label>
+                <select asp-for="HayvanId" class="form-select" asp-items="ViewBag.HayvanId" autofocus>
+                    <option value="">-- Evcil Hayvan Seçiniz --</option>
+                </select>
+                <span asp-validation-for="HayvanId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ClinicId" class="form-label"></label>
+                <select asp-for="ClinicId" id="clinicSelect" class="form-select" asp-items="ViewBag.ClinicId">
+                    <option value="">-- Klinik Seçiniz --</option>
+                </select>
+                <span asp-validation-for="ClinicId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ServiceId" class="form-label"></label>
+                <select asp-for="ServiceId" id="serviceSelect" class="form-select" asp-items="ViewBag.ServiceId">
+                    <option value="">-- Önce Klinik Seçiniz --</option>
+                </select>
+                <span asp-validation-for="ServiceId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="VeterinerId" class="form-label"></label>
+                <select asp-for="VeterinerId" id="vetSelect" class="form-select" asp-items="ViewBag.VeterinerId">
+                    <option value="">-- Önce Klinik Seçiniz --</option>
+                </select>
+                <span asp-validation-for="VeterinerId" class="text-danger"></span>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col">
+                    <label asp-for="RandevuDate" class="form-label"></label>
+                    <input asp-for="RandevuDate" type="date" class="form-control" />
+                    <span asp-validation-for="RandevuDate" class="text-danger"></span>
+                </div>
+                <div class="col">
+                    <label asp-for="StartTime" class="form-label"></label>
+                    <input asp-for="StartTime" type="time" class="form-control" />
+                    <span asp-validation-for="StartTime" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Notlar" class="form-label"></label>
+                <textarea asp-for="Notlar" class="form-control" rows="2" placeholder="Varsa şikayet veya not..."></textarea>
+                <span asp-validation-for="Notlar" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Randevu Oluştur</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+        </form>
+    </div>
+    <div class="col-md-5 offset-md-1 mt-4 mt-md-0">
+        <div class="card shadow-sm">
+            <div class="card-header bg-light fw-semibold">
+                Veteriner Çalışma Saatleri
+            </div>
+            <div class="card-body" id="vetScheduleBox">
+                <p class="text-muted mb-0">Çalışma saatlerini görmek için önce klinik ve veteriner hekim seçiniz.</p>
+            </div>
+        </div>
+    </div>
+
+
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const clinicSelect = document.getElementById('clinicSelect');
+        const serviceSelect = document.getElementById('serviceSelect');
+        const vetSelect = document.getElementById('vetSelect');
+        const scheduleBox = document.getElementById('vetScheduleBox');
+
+        clinicSelect.addEventListener('change', async function() {
+            const clinicId = this.value;
+
+            serviceSelect.innerHTML = '<option value="">-- Hizmet Seçiniz --</option>';
+            vetSelect.innerHTML = '<option value="">-- Veteriner Seçiniz --</option>';
+            scheduleBox.innerHTML = '<p class="text-muted mb-0">Çalışma saatlerini görmek için veteriner hekim seçiniz.</p>';
+
+            if (!clinicId) return;
+
+            const response = await fetch(`/Randevu/GetClinicOptions?clinicId=${clinicId}`);
+            const data = await response.json();
+
+            data.services.forEach(s => {
+                serviceSelect.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+            });
+            data.vets.forEach(v => {
+                vetSelect.innerHTML += `<option value="${v.id}">${v.name}</option>`;
+            });
+        });
+
+        vetSelect.addEventListener('change', async function() {
+            const vetId = this.value;
+            if (!vetId) {
+                scheduleBox.innerHTML = '<p class="text-muted mb-0">Çalışma saatlerini görmek için veteriner hekim seçiniz.</p>';
+                return;
+            }
+
+            scheduleBox.innerHTML = '<p class="text-muted mb-0">Yükleniyor...</p>';
+            const response = await fetch(`/Randevu/GetVetAvailabilities?vetId=${vetId}`);
+            const list = await response.json();
+
+            if (!list.length) {
+                scheduleBox.innerHTML = '<div class="alert alert-warning mb-0">Bu veteriner hekim için henüz çalışma saati tanımlanmamış.</div>';
+                return;
+            }
+
+            let html = '<ul class="list-group list-group-flush">';
+            list.forEach(item => {
+                html += `<li class="list-group-item d-flex justify-content-between px-0">
+                                    <span class="fw-semibold">${item.day}</span>
+                                    <span>${item.start} - ${item.end}</span>
+                                 </li>`;
+            });
+            html += '</ul>';
+            scheduleBox.innerHTML = html;
+        });
+    </script>
+
+}

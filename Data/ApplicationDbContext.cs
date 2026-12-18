@@ -14,8 +14,11 @@ namespace WebProgVetKlinik.Data
         public DbSet<Clinic> Clinics => Set<Clinic>();
         public DbSet<Service> Services => Set<Service>();
 
-        public DbSet<Veteriner> Veterinarians => Set<Veteriner>();
+        public DbSet<Veteriner> Veterinerler => Set<Veteriner>();
         public DbSet<VeterinerMüsait> VeterinerMüsaitler => Set<VeterinerMüsait>();
+
+        public DbSet<Hayvan> Hayvanlar => Set<Hayvan>();
+        public DbSet<Randevu> Randevular  => Set<Randevu>();
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -40,6 +43,30 @@ namespace WebProgVetKlinik.Data
                 .WithMany(v => v.Availabilities)
                 .HasForeignKey(va => va.VeterinerId)
                 .OnDelete(DeleteBehavior.Cascade); // bir veteriner silindiğinde onun müsaitlik kayıtları da silinsin
+
+            modelBuilder.Entity<Randevu>()
+                .HasOne(a => a.Hayvan)
+                .WithMany()
+                .HasForeignKey(a => a.HayvanId)
+                .OnDelete(DeleteBehavior.Restrict); // bir hayvana bağlı randevular varken hayvan silinmesin
+
+            modelBuilder.Entity<Randevu>()
+                .HasOne(a => a.Clinic)
+                .WithMany()
+                .HasForeignKey(a => a.ClinicId)
+                .OnDelete(DeleteBehavior.Restrict); // bir kliniğe bağlı randevular varken klinik silinmesin
+
+            modelBuilder.Entity<Randevu>()
+                .HasOne(a => a.Service)
+                .WithMany()
+                .HasForeignKey(a => a.ServiceId)
+                .OnDelete(DeleteBehavior.Restrict); // bir hizmete bağlı randevular varken hizmet silinmesin
+
+            modelBuilder.Entity<Randevu>()
+                .HasOne(a => a.Veteriner)
+                .WithMany()
+                .HasForeignKey(a => a.VeterinerId)
+                .OnDelete(DeleteBehavior.Restrict); // bir veteriner randevular varken veteriner silinmesin
 
         }
     }

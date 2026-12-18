@@ -23,6 +23,10 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<IClinicService, ClinicService>();
 builder.Services.AddScoped<IServiceService, ServiceCatalogService>();
 builder.Services.AddScoped<IVeterinerService, VeterinerService>();
+builder.Services.AddScoped<IPetService, PetService>();
+builder.Services.AddScoped<IRandevuService, RandevuService>();
+
+
 
 
 var app = builder.Build();
